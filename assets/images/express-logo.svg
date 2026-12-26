@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 60" width="260" height="60" role="img" aria-label="Jayathissa Lanka Express">
+  <defs>
+    <linearGradient id="expGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#D4A017"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="6" width="48" height="48" rx="12" fill="#0B1F3A" stroke="url(#expGold)" stroke-width="2.5"/>
+  <path d="M13 24c0-3 2.5-5 5.5-5h15c3 0 5.5 2 5.5 5v12c0 1.4-1.1 2.5-2.5 2.5H35v2.2c0 1-.8 1.8-1.8 1.8s-1.8-.8-1.8-1.8v-2.2H20.6v2.2c0 1-.8 1.8-1.8 1.8s-1.8-.8-1.8-1.8v-2.2h-1.5C14.1 38.5 13 37.4 13 36V24zm4 1v6.5h18V25H17zm2.5 10a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zm13 0a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z" fill="url(#expGold)"/>
+  <text x="62" y="27" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#FFFFFF" letter-spacing="0.6">JAYATHISSA LANKA</text>
+  <text x="62" y="45" font-family="Segoe UI, Arial, sans-serif" font-size="13.5" font-weight="800" fill="#F5C542" letter-spacing="2.2">EXPRESS</text>
+</svg>

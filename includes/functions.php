@@ -1,0 +1,381 @@
+<?php
+/**
+ * JCC.LK - Security, Formatting, Validation, Upload & Utility Helpers
+ */
+
+declare(strict_types=1);
+
+/**
+ * Get PDO connection shorthand.
+ */
+function db(): PDO
+{
+    return Database::getConnection();
+}
+
+/**
+ * XSS-safe HTML escaping.
+ */
+function e(mixed $value): string
+{
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
+ * Build internal URL respecting subfolder (XAMPP) or root domain (Bluehost).
+ */
+function url(string $path = ''): string
+{
+    $clean = ltrim($path, '/');
+    return rtrim(BASE_PATH, '/') . ($clean === '' ? '/' : '/' . $clean);
+}
+
+/**
+ * Redirect cleanly and exit.
+ */
+function redirect(string $path): never
+{
+    if (preg_match('#^https?://#i', $path)) {
+        header('Location: ' . $path);
+    } else {
+        header('Location: ' . url($path));
+    }
+    exit;
+}
+
+/**
+ * Return JSON response and exit.
+ */
+function json_response(array $data, int $status = 200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+/**
+ * Flash message helpers.
+ */
+function set_flash(string $type, string $message): void
+{
+    $_SESSION['flash'][] = ['type' => $type, 'message' => $message];
+}
+
+function get_flashes(): array
+{
+    $flashes = $_SESSION['flash'] ?? [];
+    unset($_SESSION['flash']);
+    return $flashes;
+}
+
+function render_flashes(): string
+{
+    $flashes = get_flashes();
+    if (!$flashes) {
+        return '';
+    }
+    $html = '';
+    foreach ($flashes as $f) {
+        $type = in_array($f['type'], ['success', 'danger', 'warning', 'info'], true) ? $f['type'] : 'info';
+        $html .= '<div class="alert alert-' . $type . ' alert-dismissible fade show shadow-sm" role="alert">'
+            . e($f['message'])
+            . '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+    }
+    return $html;
+}
+
+/**
+ * CSRF Token management.
+ */
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
+}
+
+function verify_csrf(?string $token = null): bool
+{
+    $provided = $token ?? ($_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
+    return is_string($provided) && $provided !== '' && hash_equals(csrf_token(), $provided);
+}
+
+function require_csrf(): void
+{
+    if (!verify_csrf()) {
+        if (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json')) {
+            json_response(['ok' => false, 'error' => 'Invalid or expired security token (CSRF). Please refresh and try again.'], 419);
+        }
+        http_response_code(419);
+        exit('Security verification failed (CSRF token mismatch). Please go back, refresh the page, and try again.');
+    }
+}
+
+/**
+ * CRITICAL: Parse formatted monetary input (e.g. "1,250,000.50") to numeric float safely.
+ * Always strips thousands separators before saving as DECIMAL(15,2) in MySQL.
+ */
+function parse_money(mixed $value): float
+{
+    if ($value === null || $value === '') {
+        return 0.0;
+    }
+    if (is_int($value) || is_float($value)) {
+        return round((float)$value, 2);
+    }
+    $clean = preg_replace('/[^0-9.\-]/', '', str_replace(',', '', trim((string)$value)));
+    if ($clean === '' || $clean === '-' || !is_numeric($clean)) {
+        return 0.0;
+    }
+    return round((float)$clean, 2);
+}
+
+/**
+ * Format numeric amount with thousands separators and 2 decimals.
+ */
+function format_money(mixed $amount, bool $withPrefix = false): string
+{
+    $num = (float)($amount ?? 0);
+    $formatted = number_format($num, 2, '.', ',');
+    return $withPrefix ? CURRENCY_CODE . ' ' . $formatted : $formatted;
+}
+
+/**
+ * Format time string (H:i:s -> h:i A).
+ */
+function format_time(?string $time): string
+{
+    if (!$time) {
+        return '—';
+    }
+    $ts = strtotime($time);
+    return $ts ? date('h:i A', $ts) : $time;
+}
+
+/**
+ * Format date string.
+ */
+function format_date(?string $date, string $format = 'd M Y'): string
+{
+    if (!$date || $date === '0000-00-00') {
+        return '—';
+    }
+    $ts = strtotime($date);
+    return $ts ? date($format, $ts) : $date;
+}
+
+/**
+ * Read a setting value from MySQL settings table (cached per request).
+ */
+function get_setting(string $key, string $default = ''): string
+{
+    static $cache = null;
+    if ($cache === null) {
+        $cache = [];
+        try {
+            $stmt = db()->query('SELECT setting_key, setting_value FROM settings');
+            foreach ($stmt->fetchAll() as $row) {
+                $cache[$row['setting_key']] = (string)($row['setting_value'] ?? '');
+            }
+        } catch (Throwable $e) {
+            return $default;
+        }
+    }
+    return $cache[$key] ?? $default;
+}
+
+/**
+ * Save/update a setting in MySQL.
+ */
+function set_setting(string $key, string $value, string $group = 'general'): void
+{
+    $stmt = db()->prepare(
+        'INSERT INTO settings (setting_key, setting_value, setting_group) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
+    );
+    $stmt->execute([$key, $value, $group]);
+}
+
+/**
+ * Read CMS website content by key (cached per request).
+ */
+function get_content(string $key, string $default = ''): string
+{
+    static $cache = null;
+    if ($cache === null) {
+        $cache = [];
+        try {
+            $stmt = db()->query('SELECT content_key, content FROM website_content');
+            foreach ($stmt->fetchAll() as $row) {
+                $cache[$row['content_key']] = (string)($row['content'] ?? '');
+            }
+        } catch (Throwable $e) {
+            return $default;
+        }
+    }
+    return $cache[$key] ?? $default;
+}
+
+/**
+ * Check if any demo records currently exist in financial/booking tables.
+ */
+function has_demo_data(): bool
+{
+    try {
+        $count = (int)db()->query('SELECT COUNT(*) FROM daily_operations WHERE is_demo = 1')->fetchColumn();
+        $count += (int)db()->query('SELECT COUNT(*) FROM bookings WHERE is_demo = 1')->fetchColumn();
+        $count += (int)db()->query('SELECT COUNT(*) FROM loans WHERE is_demo = 1')->fetchColumn();
+        return $count > 0;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+/**
+ * Generate a unique readable reference number.
+ */
+function generate_ref(string $prefix): string
+{
+    return strtoupper($prefix) . '-' . date('ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
+}
+
+/**
+ * Validate and securely store an uploaded file.
+ * Returns relative path under uploads/ or null on failure/no file.
+ */
+function handle_upload(string $fieldName, string $subdir, array $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf']): ?string
+{
+    if (empty($_FILES[$fieldName]) || $_FILES[$fieldName]['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    $file = $_FILES[$fieldName];
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('File upload failed with error code ' . (int)$file['error']);
+    }
+    if ($file['size'] > MAX_UPLOAD_BYTES) {
+        throw new RuntimeException('File exceeds maximum allowed size of 5 MB.');
+    }
+
+    $origName = basename((string)$file['name']);
+    $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+    if (!in_array($ext, $allowedExt, true)) {
+        throw new RuntimeException('Invalid file type. Allowed: ' . implode(', ', $allowedExt));
+    }
+
+    // MIME type verification
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file['tmp_name']) ?: '';
+    $allowedMimes = [
+        'jpg'  => ['image/jpeg'],
+        'jpeg' => ['image/jpeg'],
+        'png'  => ['image/png'],
+        'webp' => ['image/webp'],
+        'pdf'  => ['application/pdf'],
+        'svg'  => ['image/svg+xml'],
+    ];
+    if (isset($allowedMimes[$ext]) && !in_array($mime, $allowedMimes[$ext], true)) {
+        throw new RuntimeException('Uploaded file content does not match its extension.');
+    }
+
+    $safeDir = preg_replace('/[^a-z0-9_\-]/i', '', $subdir);
+    $targetDir = UPLOAD_PATH . DIRECTORY_SEPARATOR . $safeDir;
+    if (!is_dir($targetDir)) {
+        mkdir($targetDir, 0755, true);
+    }
+
+    $filename = $safeDir . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $dest = $targetDir . DIRECTORY_SEPARATOR . $filename;
+    if (!move_uploaded_file($file['tmp_name'], $dest)) {
+        throw new RuntimeException('Failed to save uploaded file on server.');
+    }
+    return 'uploads/' . $safeDir . '/' . $filename;
+}
+
+/**
+ * Record an audit log entry.
+ */
+function audit_log(string $action, string $module, int|string|null $recordId = null, mixed $oldValue = null, mixed $newValue = null): void
+{
+    try {
+        $user = current_user();
+        $stmt = db()->prepare(
+            'INSERT INTO audit_logs (user_id, user_name, action, module, record_id, old_value, new_value, ip_address, user_agent)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $user['id'] ?? null,
+            $user['full_name'] ?? 'System/Guest',
+            $action,
+            $module,
+            $recordId !== null ? (string)$recordId : null,
+            $oldValue !== null ? (is_string($oldValue) ? $oldValue : json_encode($oldValue, JSON_UNESCAPED_UNICODE)) : null,
+            $newValue !== null ? (is_string($newValue) ? $newValue : json_encode($newValue, JSON_UNESCAPED_UNICODE)) : null,
+            $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0',
+            substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 250),
+        ]);
+    } catch (Throwable $e) {
+        error_log('Audit log error: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Create an admin notification.
+ */
+function add_notification(string $type, string $title, string $message, ?string $link = null, ?int $userId = null): void
+{
+    try {
+        $stmt = db()->prepare('INSERT INTO notifications (user_id, type, title, message, link) VALUES (?, ?, ?, ?, ?)');
+        $stmt->execute([$userId, $type, $title, $message, $link]);
+    } catch (Throwable $e) {
+        error_log('Notification error: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Document expiry status badge helper.
+ */
+function doc_expiry_status(?string $expiryDate): array
+{
+    if (!$expiryDate || $expiryDate === '0000-00-00') {
+        return ['code' => 'no_expiry', 'label' => 'No Expiry', 'class' => 'secondary'];
+    }
+    $today = new DateTimeImmutable('today');
+    $exp = new DateTimeImmutable($expiryDate);
+    $diff = (int)$today->diff($exp)->format('%r%a');
+    if ($diff < 0) {
+        return ['code' => 'expired', 'label' => 'Expired (' . abs($diff) . 'd ago)', 'class' => 'danger'];
+    }
+    if ($diff <= 7) {
+        return ['code' => 'expiring_7', 'label' => 'Expiring in ' . $diff . 'd', 'class' => 'danger'];
+    }
+    if ($diff <= 30) {
+        return ['code' => 'expiring_30', 'label' => 'Expiring in ' . $diff . 'd', 'class' => 'warning'];
+    }
+    return ['code' => 'valid', 'label' => 'Valid', 'class' => 'success'];
+}
+
+/**
+ * Validate email safely.
+ */
+function valid_email(?string $email): bool
+{
+    if ($email === null || trim($email) === '') {
+        return false;
+    }
+    return (bool)filter_var(trim($email), FILTER_VALIDATE_EMAIL);
+}
+
+/**
+ * Clean phone string.
+ */
+function clean_phone(string $phone): string
+{
+    return preg_replace('/[^0-9+]/', '', trim($phone));
+}
