@@ -429,6 +429,10 @@ h3, .h3 { font-size: 1.15rem; }
 .jcc-hero-media .jcc-hero-video-el.is-active {
     opacity: 1;
 }
+.jcc-hero-media .jcc-hero-video-el.is-fading {
+    opacity: 0.15;
+    transition: opacity 0.36s ease;
+}
 .jcc-hero-dots {
     position: absolute;
     right: clamp(1.25rem, 4vw, 3rem);

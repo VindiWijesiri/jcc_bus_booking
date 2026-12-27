@@ -87,23 +87,49 @@ require __DIR__ . '/includes/header.php';
 })();
 </script>
 
-<!-- FULL-BLEED VIDEO HERO -->
-<section class="jcc-hero-video" aria-label="Jayathissa Lanka homepage banner" data-banner-rotate="<?= count($heroBanners) > 1 ? (int)$heroRotationMs : 0 ?>">
+<!-- FULL-BLEED VIDEO HERO (Single-element iOS-safe autoplay & playlist) -->
+<?php
+$heroBannerUrls = array_values(array_map(static fn($b) => url((string)$b['video_path']), $heroBanners));
+$firstBanner = $heroBanners[0] ?? null;
+$firstPoster = '';
+if ($firstBanner) {
+    $pr = trim((string)($firstBanner['poster_path'] ?? ''));
+    if ($pr !== '' && !str_contains($pr, 'uploads/fleet/') && is_file(ROOT_PATH . '/' . $pr)) {
+        $firstPoster = url($pr);
+    }
+}
+?>
+<section class="jcc-hero-video" aria-label="Jayathissa Lanka homepage banner"
+         data-banner-rotate="<?= count($heroBannerUrls) > 1 ? (int)$heroRotationMs : 0 ?>"
+         data-banners="<?= e(json_encode($heroBannerUrls, JSON_UNESCAPED_SLASHES)) ?>">
     <div class="jcc-hero-media" aria-hidden="true">
-        <?php if ($heroBanners): ?>
-            <?php foreach ($heroBanners as $i => $banner):
-                // Only use an explicit custom poster uploaded for this banner (never flash a fleet bus photo)
-                $posterRel = trim((string)($banner['poster_path'] ?? ''));
-                if ($posterRel === '' || str_contains($posterRel, 'uploads/fleet/') || !is_file(ROOT_PATH . '/' . $posterRel)) {
-                    $posterRel = '';
-                }
-                $ext = strtolower(pathinfo((string)$banner['video_path'], PATHINFO_EXTENSION));
-                $mime = $ext === 'webm' ? 'video/webm' : 'video/mp4';
-            ?>
-                <video class="jcc-hero-video-el<?= $i === 0 ? ' is-active' : '' ?>" <?= $i === 0 ? 'autoplay' : '' ?> muted <?= count($heroBanners) === 1 ? 'loop' : '' ?> playsinline preload="auto"<?= $posterRel !== '' ? ' poster="' . e(url($posterRel)) . '"' : '' ?> data-banner-index="<?= (int)$i ?>">
-                    <source src="<?= e(url($banner['video_path'])) ?>" type="<?= e($mime) ?>">
-                </video>
-            <?php endforeach; ?>
+        <?php if ($heroBannerUrls): ?>
+            <video id="jccHeroVideo"
+                   class="jcc-hero-video-el is-active"
+                   src="<?= e($heroBannerUrls[0]) ?>"
+                   autoplay
+                   muted
+                   <?= count($heroBannerUrls) === 1 ? 'loop' : '' ?>
+                   playsinline
+                   webkit-playsinline
+                   x5-playsinline
+                   disableRemotePlayback
+                   preload="auto"<?= $firstPoster !== '' ? ' poster="' . e($firstPoster) . '"' : '' ?>></video>
+            <script>
+            (function(){
+                var v = document.getElementById('jccHeroVideo');
+                if (!v) return;
+                v.muted = true;
+                v.defaultMuted = true;
+                v.volume = 0;
+                v.playsInline = true;
+                v.setAttribute('muted', '');
+                v.setAttribute('playsinline', '');
+                v.setAttribute('webkit-playsinline', '');
+                var pr = v.play();
+                if (pr && typeof pr.catch === 'function') pr.catch(function(){});
+            })();
+            </script>
         <?php endif; ?>
         <div class="jcc-hero-scrim"></div>
     </div>

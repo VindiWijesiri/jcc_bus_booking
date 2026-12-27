@@ -75,7 +75,7 @@ if (str_starts_with($waDigits, '0')) {
 <div id="google_translate_element" aria-hidden="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= e(url('assets/js/money-format.js')) ?>"></script>
-<script src="<?= e(url('assets/js/main.js?v=hero3')) ?>" defer></script>
+<script src="<?= e(url('assets/js/main.js?v=ios5')) ?>" defer></script>
 <script src="<?= e(url('assets/js/theme-lang.js')) ?>" defer></script>
 <script src="<?= e(url('assets/js/scroll-reveal.js')) ?>" defer></script>
 <script src="<?= e(url('assets/js/preserve-scroll.js?v=1')) ?>" defer></script>
