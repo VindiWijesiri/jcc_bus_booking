@@ -159,7 +159,9 @@ class BusModel
         }
 
         // Release expired locks first
-        BookingModel::releaseExpiredLocks();
+        if (class_exists('BookingModel')) {
+            BookingModel::releaseExpiredLocks();
+        }
 
         $buses = self::allBuses(true);
         $results = [];
@@ -248,7 +250,7 @@ class BusModel
         $pdo = db();
         $pdo->prepare('DELETE FROM bus_seats WHERE bus_id = ?')->execute([$busId]);
         $ins = $pdo->prepare(
-            'INSERT INTO bus_seats (bus_id, seat_number, row_number, col_position, seat_type, is_bookable)
+            'INSERT INTO bus_seats (bus_id, seat_number, `row_number`, `col_position`, seat_type, is_bookable)
              VALUES (?, ?, ?, ?, ?, 1)'
         );
         $perRow = str_starts_with($layoutType, '2x2') ? 4 : 5;
@@ -275,23 +277,39 @@ class BusModel
 
     public static function busSeatsWithStatus(int $busId, ?int $scheduleId, string $travelDate): array
     {
-        BookingModel::releaseExpiredLocks();
+        if (class_exists('BookingModel')) {
+            BookingModel::releaseExpiredLocks();
+        }
 
-        $sStmt = db()->prepare('SELECT * FROM bus_seats WHERE bus_id = ? ORDER BY row_number ASC, col_position ASC');
+        $sStmt = db()->prepare('SELECT * FROM bus_seats WHERE bus_id = ? ORDER BY `row_number` ASC, `col_position` ASC');
         $sStmt->execute([$busId]);
         $seats = $sStmt->fetchAll();
 
-        $bStmt = db()->prepare(
-            "SELECT seat_number, seat_status, lock_expires_at, booking_id
-             FROM booking_seats
-             WHERE bus_id = ? AND travel_date = ?
-               AND (schedule_id = ? OR ? IS NULL)
-               AND seat_status IN ('locked','reserved','confirmed')"
-        );
-        $bStmt->execute([$busId, $travelDate, $scheduleId, $scheduleId]);
         $taken = [];
-        foreach ($bStmt->fetchAll() as $row) {
-            $taken[$row['seat_number']] = $row['seat_status'];
+        try {
+            if ($scheduleId !== null && $scheduleId > 0) {
+                $bStmt = db()->prepare(
+                    "SELECT seat_number, seat_status
+                     FROM booking_seats
+                     WHERE bus_id = ? AND travel_date = ?
+                       AND schedule_id = ?
+                       AND seat_status IN ('locked','reserved','confirmed')"
+                );
+                $bStmt->execute([$busId, $travelDate, $scheduleId]);
+            } else {
+                $bStmt = db()->prepare(
+                    "SELECT seat_number, seat_status
+                     FROM booking_seats
+                     WHERE bus_id = ? AND travel_date = ?
+                       AND seat_status IN ('locked','reserved','confirmed')"
+                );
+                $bStmt->execute([$busId, $travelDate]);
+            }
+            foreach ($bStmt->fetchAll() as $row) {
+                $taken[$row['seat_number']] = $row['seat_status'];
+            }
+        } catch (Throwable $e) {
+            error_log('JCC busSeatsWithStatus error: ' . $e->getMessage());
         }
 
         foreach ($seats as &$seat) {

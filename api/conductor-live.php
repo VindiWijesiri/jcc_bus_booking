@@ -90,7 +90,7 @@ if (!$busId || !in_array($busId, $allowedBusIds, true)) {
 }
 
 $bus = BusModel::findBus($busId);
-$sStmt = db()->prepare('SELECT * FROM bus_seats WHERE bus_id = ? ORDER BY row_number ASC, col_position ASC');
+$sStmt = db()->prepare('SELECT * FROM bus_seats WHERE bus_id = ? ORDER BY `row_number` ASC, `col_position` ASC');
 $sStmt->execute([$busId]);
 $baseSeats = $sStmt->fetchAll();
 

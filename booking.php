@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         $payMethod = trim($_POST['payment_method'] ?? 'cash');
-        if ($payMethod === 'card' && !DirectPayController::isAvailable()) {
+        if ($payMethod === 'card' && (!class_exists('DirectPayController') || !DirectPayController::isAvailable())) {
             $payMethod = 'cash';
         }
         $result = BookingModel::createBooking([
@@ -60,12 +60,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'payment_method'       => $payMethod,
         ], $seatList);
 
-        if ($payMethod === 'card' && DirectPayController::isAvailable()) {
+        if ($payMethod === 'card' && class_exists('DirectPayController') && DirectPayController::isAvailable()) {
             redirect('payment-directpay.php?token=' . urlencode($result['qr_token']));
         }
 
         // Send Text.lk SMS for successful cash reservation (logs gracefully if disabled)
-        SmsController::sendBookingSms((int)$result['id'], 'pending');
+        if (class_exists('SmsController')) {
+            SmsController::sendBookingSms((int)$result['id'], 'pending');
+        }
 
         set_flash('success', 'Booking created! Reference: ' . $result['booking_ref'] . '. Payment status is Cash Pending until collected/verified.');
         redirect('ticket.php?token=' . urlencode($result['qr_token']));
@@ -74,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$gatewayEnabled = DirectPayController::isAvailable();
+$gatewayEnabled = class_exists('DirectPayController') && DirectPayController::isAvailable();
 require __DIR__ . '/includes/header.php';
 ?>
 <link href="<?= e(url('assets/css/about.css?v=8')) ?>" rel="stylesheet">
@@ -181,7 +183,7 @@ require __DIR__ . '/includes/header.php';
                             </div>
                             <?php foreach ($rows as $rowNo => $rowSeats):
                                 $isBackRow = count($rowSeats) >= 5 && $rowNo === max(array_keys($rows));
-                                $splitAfter = (str_starts_with($selectedBus['seat_layout_type'], '2x2')) ? 2 : 2;
+                                $splitAfter = (str_starts_with((string)($selectedBus['seat_layout_type'] ?? ''), '2x2')) ? 2 : 2;
                             ?>
                                 <div class="seat-row">
                                     <?php foreach ($rowSeats as $idx => $seat):
