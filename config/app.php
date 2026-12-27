@@ -22,6 +22,7 @@ define('CURRENCY_CODE', 'LKR');
 define('ROOT_PATH', dirname(__DIR__));
 define('UPLOAD_PATH', ROOT_PATH . DIRECTORY_SEPARATOR . 'uploads');
 define('MAX_UPLOAD_BYTES', 5 * 1024 * 1024); // 5 MB
+define('MAX_VIDEO_UPLOAD_BYTES', 50 * 1024 * 1024); // 50 MB for homepage banner videos
 
 // Auto-detect base URL so app works seamlessly under XAMPP subfolder OR Bluehost root domain
 if (!defined('BASE_URL')) {

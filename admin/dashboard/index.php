@@ -21,26 +21,6 @@ $charts = FinanceModel::getChartData($filters);
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 
-<?php if ($s['has_demo'] && !$filters['real_only']): ?>
-<div class="alert alert-warning border-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 shadow-sm">
-    <div>
-        <i class="fa-solid fa-flask me-2"></i><strong>DEMO DATA ACTIVE:</strong>
-        Some seeded demonstration records are included for initial UI testing. All figures below are dynamically calculated from MySQL.
-    </div>
-    <div class="d-flex gap-2">
-        <a href="?real_only=1" class="btn btn-sm btn-outline-dark">Show Real Data Only</a>
-        <?php if (is_super_admin()): ?>
-            <a href="<?= e(url('admin/settings/index.php#demo')) ?>" class="btn btn-sm btn-dark">Manage Demo Data</a>
-        <?php endif; ?>
-    </div>
-</div>
-<?php elseif ($filters['real_only']): ?>
-<div class="alert alert-info d-flex justify-content-between align-items-center mb-3">
-    <span><i class="fa-solid fa-filter me-2"></i>Showing <strong>Real Database Records Only</strong> (demo rows excluded).</span>
-    <a href="<?= e(url('admin/dashboard/index.php')) ?>" class="btn btn-sm btn-outline-primary">Reset</a>
-</div>
-<?php endif; ?>
-
 <!-- Quick Actions & Filters -->
 <div class="erp-panel mb-4">
     <div class="erp-panel-body py-3">

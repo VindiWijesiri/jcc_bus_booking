@@ -1,4 +1,4 @@
-# JCC.LK - Apache Security & Compatibility Rules
+# JCC.LK - Apache Security, Compression & Browser Caching Rules
 Options -Indexes
 ServerSignature Off
 
@@ -7,16 +7,17 @@ ServerSignature Off
     Header set X-Frame-Options "SAMEORIGIN"
     Header set Referrer-Policy "strict-origin-when-cross-origin"
     Header set X-XSS-Protection "1; mode=block"
+    Header append Vary Accept-Encoding
 </IfModule>
 
 # Block direct HTTP access to sensitive directories and files
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(config|database|includes|models|controllers)/ - [F,L]
+    RewriteRule ^(config|database|includes|models|controllers|storage)/ - [F,L]
     RewriteRule ^(\.git|composer\.(json|lock)|INSTALLATION\.md) - [F,L]
 </IfModule>
 
-<FilesMatch "\.(sql|md|log|env|ini|bak)$">
+<FilesMatch "\.(sql|md|log|env|ini|bak|cookie)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -25,3 +26,35 @@ ServerSignature Off
         Deny from all
     </IfModule>
 </FilesMatch>
+
+# GZIP / Deflate Compression for fast loading
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/plain text/html text/xml text/css text/javascript
+    AddOutputFilterByType DEFLATE application/xml application/xhtml+xml application/rss+xml
+    AddOutputFilterByType DEFLATE application/javascript application/x-javascript application/json
+    AddOutputFilterByType DEFLATE image/svg+xml font/ttf font/otf font/woff font/woff2
+</IfModule>
+
+# Browser Caching for Static Assets
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault "access plus 1 week"
+    ExpiresByType text/html "access plus 0 seconds"
+    ExpiresByType application/json "access plus 0 seconds"
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType text/javascript "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 6 months"
+    ExpiresByType image/png "access plus 6 months"
+    ExpiresByType image/webp "access plus 6 months"
+    ExpiresByType image/svg+xml "access plus 6 months"
+    ExpiresByType image/x-icon "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|jpg|jpeg|png|webp|svg|ico|woff|woff2)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>

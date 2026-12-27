@@ -40,11 +40,16 @@ $selectedSched = !empty($_GET['schedule_id']) ? (int)$_GET['schedule_id'] : 0;
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <title>Conductor Live Seat Portal – JCC Express</title>
-    <link rel="icon" type="image/png" href="<?= e(url('assets/images/jcc-logo.png')) ?>">
+    <script>(function(){try{var t=localStorage.getItem('jcc_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}catch(e){}})();</script>
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('assets/images/favicon-32.png')) ?>">
+    <link rel="icon" type="image/png" sizes="256x256" href="<?= e(url('assets/images/favicon.png')) ?>">
+    <link rel="apple-touch-icon" href="<?= e(url('assets/images/favicon.png')) ?>">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     <link href="<?= e(url('assets/css/style.css')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/theme-dark.css?v=2')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/popup.css?v=1')) ?>" rel="stylesheet">
     <style>
         body { background: #F1F5F9; }
         .cond-header { background: linear-gradient(135deg,#071528,#0B1F3A 65%,#1D4ED8); color:#fff; border-bottom:3px solid #D4A017; }
@@ -68,6 +73,19 @@ $selectedSched = !empty($_GET['schedule_id']) ? (int)$_GET['schedule_id'] : 0;
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
+            <div class="jcc-controls notranslate" translate="no">
+                <div class="dropdown">
+                    <button type="button" class="jcc-lang-drop-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Select Language">
+                        <i class="fa-solid fa-globe"></i><span data-lang-current>EN</span><i class="fa-solid fa-chevron-down" style="font-size:.6rem"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end jcc-lang-menu">
+                        <li><button type="button" class="dropdown-item is-active" data-lang="en"><span>English</span><i class="fa-solid fa-check jcc-lang-check"></i></button></li>
+                        <li><button type="button" class="dropdown-item" data-lang="si"><span>සිංහල</span><i class="fa-solid fa-check jcc-lang-check"></i></button></li>
+                        <li><button type="button" class="dropdown-item" data-lang="ta"><span>தமிழ்</span><i class="fa-solid fa-check jcc-lang-check"></i></button></li>
+                    </ul>
+                </div>
+                <button type="button" class="jcc-theme-btn" data-theme-toggle aria-label="Toggle dark mode"><i class="fa-solid fa-moon"></i></button>
+            </div>
             <span class="badge bg-dark bg-opacity-50 px-2 py-2 small"><span class="live-dot me-1"></span><span id="liveStatus">Live</span> &bull; <span id="syncTime">--:--</span></span>
             <?php if ($isSuper): ?>
                 <a href="<?= e(url('admin/dashboard/index.php')) ?>" class="btn btn-sm btn-outline-light">ERP</a>
@@ -179,7 +197,12 @@ $selectedSched = !empty($_GET['schedule_id']) ? (int)$_GET['schedule_id'] : 0;
     <?php endif; ?>
 </main>
 
+<div id="google_translate_element" aria-hidden="true"></div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="<?= e(url('assets/js/theme-lang.js')) ?>"></script>
+<script src="<?= e(url('assets/js/preserve-scroll.js?v=1')) ?>"></script>
+<script src="<?= e(url('assets/js/popup.js?v=1')) ?>"></script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
 <?php if ($myBuses): ?>
 <script>
 (function(){

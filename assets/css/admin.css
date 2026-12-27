@@ -18,12 +18,19 @@
 
 * { box-sizing: border-box; }
 
+html { font-size: 14.5px; }
+
 body {
     font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     background: var(--erp-bg);
     color: var(--erp-text);
+    font-size: 0.95rem;
     overflow-x: hidden;
 }
+
+h1, .h1 { font-size: 1.55rem; }
+h2, .h2 { font-size: 1.28rem; }
+h3, .h3 { font-size: 1.08rem; }
 
 .tabular-nums { font-variant-numeric: tabular-nums; }
 
@@ -247,11 +254,133 @@ body {
     .erp-sidebar { transform: translateX(-100%); }
     .erp-sidebar.show { transform: translateX(0); }
     .erp-main { margin-left: 0; }
-    .erp-content { padding: 1rem; }
+    .erp-content { padding: 1rem 1.15rem; }
 }
 
 @media print {
-    .erp-sidebar, .erp-topbar, .no-print { display: none !important; }
+    .erp-sidebar, .erp-topbar, .erp-tbl-toolbar, .erp-tbl-pager, .no-print { display: none !important; }
     .erp-main { margin-left: 0 !important; }
     body { background: #fff !important; }
+}
+
+/* Universal Admin Data Table Toolbar & Pagination */
+.erp-tbl-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.72rem 1rem;
+    background: #F8FAFC;
+    border-top: 1px solid var(--erp-border);
+    border-bottom: 1px solid var(--erp-border);
+}
+.erp-tbl-search {
+    position: relative;
+    flex: 1 1 200px;
+    max-width: 320px;
+}
+.erp-tbl-search i {
+    position: absolute;
+    left: 0.72rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94A3B8;
+    font-size: 0.78rem;
+    pointer-events: none;
+}
+.erp-tbl-search input {
+    padding-left: 2rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+}
+.erp-tbl-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    color: var(--erp-muted);
+}
+.erp-tbl-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.75rem 1rem;
+    background: #F8FAFC;
+    border-top: 1px solid var(--erp-border);
+}
+.erp-pager-btns {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+}
+.erp-pager-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 0.62rem;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: var(--erp-navy);
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.erp-pager-btn:hover:not(:disabled):not(.is-active) {
+    border-color: var(--erp-royal);
+    background: #EFF6FF;
+    color: var(--erp-royal);
+}
+.erp-pager-btn.is-active {
+    background: linear-gradient(135deg, #0B1F3A, #1D4ED8);
+    border-color: #0B1F3A;
+    color: #F5C542;
+}
+.erp-pager-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+.erp-pager-ellipsis {
+    padding: 0 0.2rem;
+    color: var(--erp-muted);
+    font-weight: 700;
+}
+@media (max-width: 575.98px) {
+    .erp-tbl-pager {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+    .erp-pager-btns { justify-content: center; }
+    .erp-tbl-search { max-width: none; }
+}
+
+/* Dark theme parity for Admin Table Controls */
+html[data-theme="dark"] .erp-tbl-toolbar,
+html[data-theme="dark"] .erp-tbl-pager {
+    background: #111827 !important;
+    border-color: #1F2937 !important;
+}
+html[data-theme="dark"] .erp-pager-btn:not(.is-active) {
+    background: #0E131D !important;
+    border-color: #2B3648 !important;
+    color: #E5E7EB !important;
+}
+html[data-theme="dark"] .erp-pager-btn:hover:not(:disabled):not(.is-active) {
+    border-color: #F5C542 !important;
+    color: #F5C542 !important;
+    background: #172133 !important;
+}
+html[data-theme="dark"] .erp-pager-btn.is-active {
+    background: #F5C542 !important;
+    border-color: #F5C542 !important;
+    color: #05070B !important;
 }

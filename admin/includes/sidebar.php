@@ -4,8 +4,12 @@
  * Matches exact corporate hierarchy requested.
  */
 $reqUri = $_SERVER['PHP_SELF'] ?? '';
+$reqQuery = $_SERVER['QUERY_STRING'] ?? '';
 $isActive = static function (string $needle) use ($reqUri): string {
     return str_contains($reqUri, $needle) ? 'active' : '';
+};
+$isQueryActive = static function (string $pathNeedle, string $queryNeedle) use ($reqUri, $reqQuery): string {
+    return (str_contains($reqUri, $pathNeedle) && str_contains($reqQuery, $queryNeedle)) ? 'active' : '';
 };
 ?>
 <aside class="erp-sidebar" id="erpSidebar">
@@ -24,10 +28,10 @@ $isActive = static function (string $needle) use ($reqUri): string {
 
         <div class="erp-nav-group">Daily Operations</div>
         <?php if (has_permission('operations.view')): ?>
-            <a href="<?= e(url('admin/operations/index.php')) ?>" class="erp-nav-link <?= $isActive('/admin/operations/index.php') ?>">
+            <a href="<?= e(url('admin/operations/index.php')) ?>" class="erp-nav-link <?= ($isActive('/admin/operations/index.php') && !str_contains($reqQuery, 'tab=summary')) ? 'active' : '' ?>">
                 <i class="fa-solid fa-clipboard-list"></i><span>Daily Operations</span>
             </a>
-            <a href="<?= e(url('admin/operations/index.php?tab=summary')) ?>" class="erp-nav-link">
+            <a href="<?= e(url('admin/operations/index.php?tab=summary')) ?>" class="erp-nav-link <?= $isQueryActive('/admin/operations/index.php', 'tab=summary') ?>">
                 <i class="fa-solid fa-scale-balanced"></i><span>Daily Income &amp; Expenses</span>
             </a>
         <?php endif; ?>
@@ -108,16 +112,16 @@ $isActive = static function (string $needle) use ($reqUri): string {
 
         <?php if (has_permission('reports.view')): ?>
         <div class="erp-nav-group">Reports</div>
-            <a href="<?= e(url('admin/reports/index.php?report=daily_income')) ?>" class="erp-nav-link <?= $isActive('/admin/reports/') ?>">
+            <a href="<?= e(url('admin/reports/index.php?report=daily_income')) ?>" class="erp-nav-link <?= ($isQueryActive('/admin/reports/', 'report=daily_income') || ($isActive('/admin/reports/') && !str_contains($reqQuery, 'report='))) ? 'active' : '' ?>">
                 <i class="fa-solid fa-file-invoice-dollar"></i><span>Daily Reports</span>
             </a>
-            <a href="<?= e(url('admin/reports/index.php?report=monthly_pnl')) ?>" class="erp-nav-link">
+            <a href="<?= e(url('admin/reports/index.php?report=monthly_pnl')) ?>" class="erp-nav-link <?= $isQueryActive('/admin/reports/', 'report=monthly_pnl') ?>">
                 <i class="fa-solid fa-calendar-days"></i><span>Monthly Reports</span>
             </a>
-            <a href="<?= e(url('admin/reports/index.php?report=annual_financial')) ?>" class="erp-nav-link">
+            <a href="<?= e(url('admin/reports/index.php?report=annual_financial')) ?>" class="erp-nav-link <?= $isQueryActive('/admin/reports/', 'report=annual_financial') ?>">
                 <i class="fa-solid fa-chart-line"></i><span>Annual Financial Reports</span>
             </a>
-            <a href="<?= e(url('admin/reports/index.php?report=cash_reconciliation')) ?>" class="erp-nav-link">
+            <a href="<?= e(url('admin/reports/index.php?report=cash_reconciliation')) ?>" class="erp-nav-link <?= $isQueryActive('/admin/reports/', 'report=cash_reconciliation') ?>">
                 <i class="fa-solid fa-check-double"></i><span>Financial Reconciliation</span>
             </a>
         <?php endif; ?>
@@ -168,4 +172,5 @@ $isActive = static function (string $needle) use ($reqUri): string {
         </a>
     </nav>
 </aside>
+<script>(function(){try{var sb=document.getElementById('erpSidebar');var y=parseInt(sessionStorage.getItem('jcc_erp_sidebar_scroll')||'0',10);if(sb&&y>0){sb.scrollTop=y;}}catch(e){}})();</script>
 <div class="erp-backdrop" id="erpBackdrop"></div>

@@ -1,0 +1,259 @@
+/* =====================================================================
+ * JCC.LK - System-Wide Popup Notification Overlay (Light & Dark Theme)
+ * Displays all success, error, warning, info, and JS alerts as a sleek
+ * centered popup modal with smooth animation and auto-close bar.
+ * ===================================================================== */
+.jcc-popup-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: rgba(5, 11, 22, 0.62);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.24s ease, visibility 0.24s ease;
+}
+.jcc-popup-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.jcc-popup-card {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    background: #FFFFFF;
+    color: #1E293B;
+    border-radius: 22px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 28px 80px rgba(5, 11, 22, 0.36);
+    padding: 2rem 1.85rem 1.65rem;
+    text-align: center;
+    overflow: hidden;
+    transform: scale(0.9) translateY(14px);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.jcc-popup-backdrop.is-open .jcc-popup-card {
+    transform: scale(1) translateY(0);
+}
+
+/* Top accent strip */
+.jcc-popup-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 4px;
+    background: var(--popup-accent, #1D4ED8);
+}
+
+/* Close X button */
+.jcc-popup-close {
+    position: absolute;
+    top: 0.85rem;
+    right: 0.9rem;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 0;
+    background: rgba(15, 23, 42, 0.06);
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+.jcc-popup-close:hover {
+    background: rgba(15, 23, 42, 0.14);
+    color: #0B1F3A;
+}
+
+/* Icon circle */
+.jcc-popup-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    margin: 0 auto 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.85rem;
+    background: var(--popup-soft, rgba(29, 78, 216, 0.12));
+    color: var(--popup-accent, #1D4ED8);
+    border: 2px solid var(--popup-ring, rgba(29, 78, 216, 0.28));
+    animation: jccPopupPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes jccPopupPop {
+    0% { transform: scale(0.6); opacity: 0; }
+    70% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.jcc-popup-card.is-success {
+    --popup-accent: #16A34A;
+    --popup-soft: rgba(22, 163, 74, 0.12);
+    --popup-ring: rgba(22, 163, 74, 0.32);
+}
+.jcc-popup-card.is-danger {
+    --popup-accent: #DC2626;
+    --popup-soft: rgba(220, 38, 38, 0.12);
+    --popup-ring: rgba(220, 38, 38, 0.32);
+}
+.jcc-popup-card.is-warning {
+    --popup-accent: #D97706;
+    --popup-soft: rgba(217, 119, 6, 0.14);
+    --popup-ring: rgba(217, 119, 6, 0.34);
+}
+.jcc-popup-card.is-info {
+    --popup-accent: #1D4ED8;
+    --popup-soft: rgba(29, 78, 216, 0.12);
+    --popup-ring: rgba(29, 78, 216, 0.3);
+}
+
+.jcc-popup-title {
+    font-family: 'Sora', 'Inter', system-ui, sans-serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0B1F3A;
+    margin: 0 0 0.5rem;
+    line-height: 1.25;
+}
+.jcc-popup-msg {
+    font-size: 0.94rem;
+    line-height: 1.62;
+    color: #475569;
+    margin: 0 0 1.4rem;
+    word-break: break-word;
+    white-space: pre-line;
+}
+.jcc-popup-count {
+    display: inline-block;
+    margin-bottom: 0.75rem;
+    padding: 0.18rem 0.65rem;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #64748B;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.jcc-popup-btn {
+    min-width: 150px;
+    padding: 0.65rem 1.75rem;
+    border-radius: 999px;
+    border: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: linear-gradient(135deg, #0B1F3A, #163A70);
+    box-shadow: 0 10px 24px rgba(11, 31, 58, 0.24);
+    cursor: pointer;
+    transition: transform 0.16s ease, filter 0.16s ease;
+}
+.jcc-popup-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+}
+.jcc-popup-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.6rem;
+}
+.jcc-popup-btn.is-ghost {
+    color: #0B1F3A;
+    background: #F1F5F9;
+    box-shadow: none;
+    text-decoration: none;
+}
+.jcc-popup-actions .jcc-popup-btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.jcc-popup-card.is-success .jcc-popup-btn {
+    background: linear-gradient(135deg, #16A34A, #15803D);
+    box-shadow: 0 10px 24px rgba(22, 163, 74, 0.28);
+}
+.jcc-popup-card.is-danger .jcc-popup-btn {
+    background: linear-gradient(135deg, #DC2626, #B91C1C);
+    box-shadow: 0 10px 24px rgba(220, 38, 38, 0.28);
+}
+.jcc-popup-card.is-warning .jcc-popup-btn {
+    background: linear-gradient(135deg, #D97706, #B45309);
+    box-shadow: 0 10px 24px rgba(217, 119, 6, 0.28);
+}
+
+/* Auto-dismiss progress bar for success notices */
+.jcc-popup-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--popup-accent, #16A34A);
+    transform-origin: left center;
+    transform: scaleX(0);
+    opacity: 0.85;
+}
+.jcc-popup-backdrop.is-open .jcc-popup-progress.is-running {
+    animation: jccPopupTimer var(--popup-ms, 5500ms) linear forwards;
+}
+.jcc-popup-card:hover .jcc-popup-progress.is-running {
+    animation-play-state: paused;
+}
+@keyframes jccPopupTimer {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+/* True-black Dark Theme support */
+html[data-theme="dark"] .jcc-popup-backdrop {
+    background: rgba(0, 0, 0, 0.78);
+}
+html[data-theme="dark"] .jcc-popup-card {
+    background: #0E131D;
+    border-color: #263143;
+    color: #E5E7EB;
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.8);
+}
+html[data-theme="dark"] .jcc-popup-title {
+    color: #F8FAFC !important;
+}
+html[data-theme="dark"] .jcc-popup-msg {
+    color: #CBD5E1;
+}
+html[data-theme="dark"] .jcc-popup-close {
+    background: rgba(255, 255, 255, 0.08);
+    color: #CBD5E1;
+}
+html[data-theme="dark"] .jcc-popup-btn.is-ghost {
+    color: #E5E7EB !important;
+    background: #1A2234 !important;
+}
+html[data-theme="dark"] .jcc-popup-close:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #FFFFFF;
+}
+html[data-theme="dark"] .jcc-popup-count {
+    background: #1A2234;
+    color: #F5C542;
+}
+
+@media (max-width: 480px) {
+    .jcc-popup-card {
+        padding: 1.7rem 1.35rem 1.4rem;
+        border-radius: 18px;
+    }
+    .jcc-popup-icon {
+        width: 58px;
+        height: 58px;
+        font-size: 1.55rem;
+    }
+}
+@media print {
+    .jcc-popup-backdrop { display: none !important; }
+}

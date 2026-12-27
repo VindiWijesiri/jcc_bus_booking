@@ -8,13 +8,21 @@ declare(strict_types=1);
 
 class MailController
 {
-    public static function send(string $to, string $subject, string $htmlBody): bool
-    {
+    public static function send(
+        string $to,
+        string $subject,
+        string $htmlBody,
+        ?string $fromEmailOverride = null,
+        ?string $fromNameOverride = null,
+        ?string $replyTo = null
+    ): bool {
         if (!valid_email($to)) {
             return false;
         }
-        $fromEmail = get_setting('smtp_from_email', 'noreply@jcc.lk');
-        $fromName = get_setting('smtp_from_name', COMPANY_NAME);
+        $fromEmail = ($fromEmailOverride && valid_email($fromEmailOverride))
+            ? $fromEmailOverride
+            : get_setting('smtp_from_email', 'info@jcc.lk');
+        $fromName = $fromNameOverride ?: get_setting('smtp_from_name', COMPANY_NAME);
         $host = trim(get_setting('smtp_host', ''));
 
         if ($host !== '' && class_exists('\PHPMailer\PHPMailer\PHPMailer')) {
@@ -34,6 +42,9 @@ class MailController
                 }
                 $mail->setFrom($fromEmail, $fromName);
                 $mail->addAddress($to);
+                if ($replyTo && valid_email($replyTo)) {
+                    $mail->addReplyTo($replyTo);
+                }
                 $mail->isHTML(true);
                 $mail->CharSet = 'UTF-8';
                 $mail->Subject = $subject;
@@ -46,12 +57,15 @@ class MailController
             }
         }
 
-        // Standard hosting fallback (only works when mail server is configured)
+        // Standard hosting fallback (works on Bluehost/cPanel mail servers)
         $headers = [
             'MIME-Version: 1.0',
             'Content-Type: text/html; charset=UTF-8',
             'From: ' . $fromName . ' <' . $fromEmail . '>',
         ];
+        if ($replyTo && valid_email($replyTo)) {
+            $headers[] = 'Reply-To: ' . $replyTo;
+        }
         return @mail($to, $subject, $htmlBody, implode("\r\n", $headers));
     }
 }

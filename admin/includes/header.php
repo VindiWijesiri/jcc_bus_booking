@@ -15,11 +15,17 @@ $recentNotifs = db()->query('SELECT * FROM notifications ORDER BY is_read ASC, c
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <title><?= e($pageTitle) ?> – JCC ERP</title>
-    <link rel="icon" type="image/png" href="<?= e(url('assets/images/jcc-logo.png')) ?>">
+    <script>(function(){try{var t=localStorage.getItem('jcc_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}catch(e){}})();</script>
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('assets/images/favicon-32.png')) ?>">
+    <link rel="icon" type="image/png" sizes="256x256" href="<?= e(url('assets/images/favicon.png')) ?>">
+    <link rel="apple-touch-icon" href="<?= e(url('assets/images/favicon.png')) ?>">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-    <link href="<?= e(url('assets/css/admin.css')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/admin.css?v=2')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/theme-dark.css?v=2')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/popup.css?v=2')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/popup.css?v=1')) ?>" rel="stylesheet">
     <?php if (!empty($extraHead)): ?><?= $extraHead ?><?php endif; ?>
 </head>
 <body>
@@ -36,6 +42,19 @@ $recentNotifs = db()->query('SELECT * FROM notifications ORDER BY is_read ASC, c
             </div>
         </div>
         <div class="d-flex align-items-center gap-2 gap-md-3">
+            <div class="jcc-controls notranslate" translate="no">
+                <div class="dropdown">
+                    <button type="button" class="jcc-lang-drop-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Select Language">
+                        <i class="fa-solid fa-globe"></i><span data-lang-current>EN</span><i class="fa-solid fa-chevron-down" style="font-size:.6rem"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end jcc-lang-menu">
+                        <li><button type="button" class="dropdown-item is-active" data-lang="en"><span>English</span><i class="fa-solid fa-check jcc-lang-check"></i></button></li>
+                        <li><button type="button" class="dropdown-item" data-lang="si"><span>සිංහල</span><i class="fa-solid fa-check jcc-lang-check"></i></button></li>
+                        <li><button type="button" class="dropdown-item" data-lang="ta"><span>தமிழ்</span><i class="fa-solid fa-check jcc-lang-check"></i></button></li>
+                    </ul>
+                </div>
+                <button type="button" class="jcc-theme-btn" data-theme-toggle aria-label="Toggle dark mode"><i class="fa-solid fa-moon"></i></button>
+            </div>
             <div class="dropdown">
                 <button class="btn btn-light border position-relative" data-bs-toggle="dropdown" aria-label="Notifications">
                     <i class="fa-solid fa-bell"></i>

@@ -863,6 +863,39 @@ CREATE TABLE IF NOT EXISTS `website_content` (
   UNIQUE KEY `uk_wc_key` (`content_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `testimonials` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `author_name` VARCHAR(80) NOT NULL,
+  `author_place` VARCHAR(80) NOT NULL DEFAULT '',
+  `rating` TINYINT UNSIGNED NOT NULL DEFAULT 5,
+  `review_text` VARCHAR(600) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `testimonials` (`author_name`, `author_place`, `rating`, `review_text`)
+SELECT * FROM (
+    SELECT 'Nimal Perera' AS author_name, 'Dehiattakandiya' AS author_place, 5 AS rating, 'The coach was clean and left on time. Booking my seat online and showing the QR ticket was simple.' AS review_text
+    UNION ALL SELECT 'Sanduni Jayasuriya', 'Mahiyanganaya', 5, 'Comfortable ride to Kandy. The driver was careful and the staff answered my call quickly.'
+    UNION ALL SELECT 'Ruwan Silva', 'Colombo', 4, 'Good express service from Colombo. Seats were comfortable and the fare matched what I saw online.'
+    UNION ALL SELECT 'Fathima Rizvi', 'Kandy', 5, 'I travel with my family and the reserved seats made the trip easy. Would book Jayathissa Lanka Express again.'
+    UNION ALL SELECT 'Kasun Bandara', 'Nuwaragala', 5, 'Clear timetable and a smooth journey. The bus was on time and the conductor was polite.'
+) AS seed
+WHERE NOT EXISTS (SELECT 1 FROM `testimonials` LIMIT 1);
+
+CREATE TABLE IF NOT EXISTS `homepage_banners` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `title` VARCHAR(150) NOT NULL DEFAULT '',
+  `video_path` VARCHAR(255) NOT NULL,
+  `poster_path` VARCHAR(255) DEFAULT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 0,
+  `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_banner_active` (`is_active`, `sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `business_divisions` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(150) NOT NULL,

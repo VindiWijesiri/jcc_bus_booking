@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /conductor/
+Disallow: /config/
+Disallow: /controllers/
+Disallow: /database/
+Disallow: /includes/
+Disallow: /models/
+Disallow: /storage/
+Disallow: /login.php
+Disallow: /logout.php
+Disallow: /forgot-password.php
+Disallow: /ticket.php
+Disallow: /payment-directpay.php
+
+Sitemap: https://www.jcc.lk/sitemap.xml

@@ -31,46 +31,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ERP Login – <?= e(COMPANY_NAME) ?></title>
-    <link rel="icon" type="image/png" href="<?= e(url('assets/images/jcc-logo.png')) ?>">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>(function(){try{var t=localStorage.getItem('jcc_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}catch(e){}})();</script>
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('assets/images/favicon-32.png')) ?>">
+    <link rel="icon" type="image/png" sizes="256x256" href="<?= e(url('assets/images/favicon.png')) ?>">
+    <link rel="apple-touch-icon" href="<?= e(url('assets/images/favicon.png')) ?>">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
-    <link href="<?= e(url('assets/css/style.css')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/style.css?v=login3')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/theme-dark.css?v=login3')) ?>" rel="stylesheet">
+    <link href="<?= e(url('assets/css/popup.css?v=1')) ?>" rel="stylesheet">
 </head>
-<body class="d-flex align-items-center justify-content-center min-vh-100" style="background:linear-gradient(135deg,#071528 0%,#0B1F3A 55%,#1D4ED8 100%)">
-<div class="container py-4">
-    <div class="card shadow-lg border-0 rounded-4 overflow-hidden mx-auto" style="max-width:440px">
-        <div class="p-4 text-center text-white" style="background:#0B1F3A;border-bottom:4px solid #D4A017">
-            <div class="d-inline-block bg-white rounded-3 px-3 py-2 mb-2 shadow-sm">
-                <img src="<?= e(url('assets/images/jcc-logo.png')) ?>" alt="<?= e(COMPANY_NAME) ?>" style="height:44px;width:auto;display:block">
-            </div>
-            <div class="small text-warning fw-semibold">ENTERPRISE MANAGEMENT PORTAL</div>
+<body class="jcc-login">
+<main class="jcc-login-shell">
+    <aside class="jcc-login-aside">
+        <img class="jcc-login-photo" src="<?= e(url('assets/images/fleet-banner.jpg')) ?>" alt="">
+        <div class="jcc-login-aside-copy">
+            <img class="jcc-login-logo" src="<?= e(url('assets/images/jcc-logo-white.png')) ?>" alt="<?= e(COMPANY_NAME) ?>">
+            <p>Enterprise portal</p>
+            <h1>Sign in to manage bookings, fleet, and daily operations.</h1>
+            <ul>
+                <li><i class="fa-solid fa-ticket"></i>Seat bookings and QR tickets</li>
+                <li><i class="fa-solid fa-bus"></i>Fleet, routes, and fare stages</li>
+                <li><i class="fa-solid fa-shield-halved"></i>Staff access only</li>
+            </ul>
         </div>
-        <div class="card-body p-4 p-md-5">
-            <h4 class="fw-bold mb-1" style="color:#0B1F3A">Sign In</h4>
-            <p class="small text-muted mb-4">Authorized JCC staff &amp; management only.</p>
+    </aside>
+    <section class="jcc-login-panel">
+        <form class="jcc-login-form" method="post">
+            <?= csrf_field() ?>
+            <p class="jcc-login-kicker">JCC.LK</p>
+            <h2>Welcome back</h2>
+            <p class="jcc-login-lead">Use your staff email and password.</p>
             <?= render_flashes() ?>
             <?php if ($error): ?>
                 <div class="alert alert-danger py-2 small"><i class="fa-solid fa-circle-exclamation me-1"></i><?= e($error) ?></div>
             <?php endif; ?>
-            <form method="post">
-                <?= csrf_field() ?>
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold">Email Address</label>
-                    <input type="email" name="email" class="form-control form-control-lg fs-6" required autofocus value="<?= e($_POST['email'] ?? '') ?>">
-                </div>
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold">Password</label>
-                    <input type="password" name="password" class="form-control form-control-lg fs-6" required>
-                </div>
-                <div class="d-flex justify-content-between align-items-center mb-4 small">
-                    <a href="<?= e(url('forgot-password.php')) ?>" class="text-decoration-none">Forgot password?</a>
-                    <a href="<?= e(url('index.php')) ?>" class="text-muted text-decoration-none">← Back to Website</a>
-                </div>
-                <button type="submit" class="btn btn-jcc-gold w-100 btn-lg fs-6"><i class="fa-solid fa-right-to-bracket me-2"></i>Sign In to ERP</button>
-            </form>
-        </div>
-    </div>
-</div>
+            <label>Email
+                <input type="email" name="email" required autofocus autocomplete="username" value="<?= e($_POST['email'] ?? '') ?>" placeholder="name@jcc.lk">
+            </label>
+            <label>Password
+                <span class="jcc-login-pass">
+                    <input id="loginPassword" type="password" name="password" required autocomplete="current-password" placeholder="Your password">
+                    <button type="button" data-pass-toggle aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye"></i></button>
+                </span>
+            </label>
+            <div class="jcc-login-links">
+                <a href="<?= e(url('forgot-password.php')) ?>">Forgot password?</a>
+                <a href="<?= e(url('index.php')) ?>">Back to website</a>
+            </div>
+            <button type="submit" class="btn btn-jcc-gold">Sign in</button>
+        </form>
+    </section>
+</main>
+<script src="<?= e(url('assets/js/popup.js?v=1')) ?>"></script>
+<script>
+document.querySelectorAll('[data-pass-toggle]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var input = document.getElementById('loginPassword');
+        if (!input) return;
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        var icon = btn.querySelector('i');
+        if (icon) icon.className = show ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    });
+});
+</script>
 </body>
 </html>

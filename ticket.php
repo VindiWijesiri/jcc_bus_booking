@@ -7,7 +7,7 @@ if (!$booking) {
     http_response_code(404);
     $pageTitle = 'Ticket Not Found';
     require __DIR__ . '/includes/header.php';
-    echo '<div class="container py-5"><div class="alert alert-danger">Invalid or missing electronic ticket token.</div></div>';
+    echo '<div class="container py-5"><div class="alert alert-danger" data-no-popup>Invalid or missing electronic ticket token.</div></div>';
     require __DIR__ . '/includes/footer.php';
     exit;
 }

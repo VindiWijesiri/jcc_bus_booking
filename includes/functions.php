@@ -78,9 +78,9 @@ function render_flashes(): string
     $html = '';
     foreach ($flashes as $f) {
         $type = in_array($f['type'], ['success', 'danger', 'warning', 'info'], true) ? $f['type'] : 'info';
-        $html .= '<div class="alert alert-' . $type . ' alert-dismissible fade show shadow-sm" role="alert">'
-            . e($f['message'])
-            . '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+        $msg = e($f['message']);
+        $html .= '<div class="d-none" data-jcc-popup="1" data-popup-type="' . $type . '" data-popup-msg="' . $msg . '"></div>'
+            . '<noscript><div class="alert alert-' . $type . '" role="alert">' . $msg . '</div></noscript>';
     }
     return $html;
 }
@@ -250,7 +250,7 @@ function generate_ref(string $prefix): string
  * Validate and securely store an uploaded file.
  * Returns relative path under uploads/ or null on failure/no file.
  */
-function handle_upload(string $fieldName, string $subdir, array $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf']): ?string
+function handle_upload(string $fieldName, string $subdir, array $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf'], ?int $maxBytes = null): ?string
 {
     if (empty($_FILES[$fieldName]) || $_FILES[$fieldName]['error'] === UPLOAD_ERR_NO_FILE) {
         return null;
@@ -259,8 +259,10 @@ function handle_upload(string $fieldName, string $subdir, array $allowedExt = ['
     if ($file['error'] !== UPLOAD_ERR_OK) {
         throw new RuntimeException('File upload failed with error code ' . (int)$file['error']);
     }
-    if ($file['size'] > MAX_UPLOAD_BYTES) {
-        throw new RuntimeException('File exceeds maximum allowed size of 5 MB.');
+    $limit = $maxBytes ?? MAX_UPLOAD_BYTES;
+    if ($file['size'] > $limit) {
+        $mb = max(1, (int)round($limit / (1024 * 1024)));
+        throw new RuntimeException('File exceeds maximum allowed size of ' . $mb . ' MB.');
     }
 
     $origName = basename((string)$file['name']);
@@ -279,6 +281,8 @@ function handle_upload(string $fieldName, string $subdir, array $allowedExt = ['
         'webp' => ['image/webp'],
         'pdf'  => ['application/pdf'],
         'svg'  => ['image/svg+xml'],
+        'mp4'  => ['video/mp4', 'video/mpeg', 'application/mp4', 'application/octet-stream'],
+        'webm' => ['video/webm', 'application/octet-stream'],
     ];
     if (isset($allowedMimes[$ext]) && !in_array($mime, $allowedMimes[$ext], true)) {
         throw new RuntimeException('Uploaded file content does not match its extension.');
@@ -296,6 +300,76 @@ function handle_upload(string $fieldName, string $subdir, array $allowedExt = ['
         throw new RuntimeException('Failed to save uploaded file on server.');
     }
     return 'uploads/' . $safeDir . '/' . $filename;
+}
+
+/**
+ * Ensure homepage banner videos table exists (safe for existing installs).
+ */
+function ensure_homepage_banners_table(): void
+{
+    db()->exec(
+        "CREATE TABLE IF NOT EXISTS `homepage_banners` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `title` VARCHAR(150) NOT NULL DEFAULT '',
+          `video_path` VARCHAR(255) NOT NULL,
+          `poster_path` VARCHAR(255) DEFAULT NULL,
+          `is_active` TINYINT(1) NOT NULL DEFAULT 0,
+          `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
+          `created_by` INT UNSIGNED DEFAULT NULL,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`),
+          KEY `idx_banner_active` (`is_active`, `sort_order`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+}
+
+/**
+ * Active homepage banner videos for the public hero (ordered).
+ *
+ * @return list<array<string,mixed>>
+ */
+function ensure_testimonials_table(): void
+{
+    db()->exec(
+        "CREATE TABLE IF NOT EXISTS `testimonials` (
+          `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+          `author_name` VARCHAR(80) NOT NULL,
+          `author_place` VARCHAR(80) NOT NULL DEFAULT '',
+          `rating` TINYINT UNSIGNED NOT NULL DEFAULT 5,
+          `review_text` VARCHAR(600) NOT NULL,
+          `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (`id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
+}
+
+/**
+ * @return list<array<string,mixed>>
+ */
+function get_testimonials(): array
+{
+    try {
+        ensure_testimonials_table();
+        return db()->query('SELECT * FROM testimonials ORDER BY id DESC')->fetchAll();
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
+function get_active_homepage_banners(): array
+{
+    try {
+        ensure_homepage_banners_table();
+        $rows = db()->query(
+            'SELECT * FROM homepage_banners WHERE is_active = 1 ORDER BY sort_order ASC, id ASC'
+        )->fetchAll();
+        return array_values(array_filter($rows, static function (array $row): bool {
+            $path = (string)($row['video_path'] ?? '');
+            return $path !== '' && is_file(ROOT_PATH . '/' . $path);
+        }));
+    } catch (Throwable $e) {
+        return [];
+    }
 }
 
 /**

@@ -35,9 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && has_permission('buses.manage')) {
             $busId = (int)($_POST['bus_id'] ?? 0);
             $newSt = in_array($_POST['status'] ?? 'active', ['active','coming_soon','maintenance','inactive'], true) ? $_POST['status'] : 'active';
             $gpsId = trim($_POST['gps_device_id'] ?? '');
-            db()->prepare('UPDATE buses SET status=?, gps_device_id=? WHERE id=?')->execute([$newSt, $gpsId ?: null, $busId]);
-            audit_log('update_bus', 'buses', $busId, null, ['status' => $newSt, 'gps_device_id' => $gpsId]);
-            set_flash('success', 'Bus profile updated.');
+            $newPhoto = handle_upload('photo', 'fleet', ['jpg','jpeg','png','webp']);
+            if ($newPhoto) {
+                db()->prepare('UPDATE buses SET status=?, gps_device_id=?, photo_path=? WHERE id=?')->execute([$newSt, $gpsId ?: null, $newPhoto, $busId]);
+            } else {
+                db()->prepare('UPDATE buses SET status=?, gps_device_id=? WHERE id=?')->execute([$newSt, $gpsId ?: null, $busId]);
+            }
+            audit_log('update_bus', 'buses', $busId, null, ['status' => $newSt, 'gps_device_id' => $gpsId, 'photo_updated' => (bool)$newPhoto]);
+            set_flash('success', 'Bus profile updated.' . ($newPhoto ? ' Photo replaced!' : ''));
             redirect('admin/buses/index.php');
         }
     } catch (Throwable $e) {
@@ -67,6 +72,13 @@ require dirname(__DIR__) . '/includes/header.php';
                     <span class="badge bg-<?= $b['status']==='active'?'success':($b['status']==='coming_soon'?'warning text-dark':($b['status']==='maintenance'?'danger':'secondary')) ?>"><?= e(strtoupper(str_replace('_',' ',$b['status']))) ?></span>
                 </div>
                 <div class="erp-panel-body">
+                    <?php if (!empty($b['photo_path']) && is_file(ROOT_PATH . '/' . $b['photo_path'])): ?>
+                        <img src="<?= e(url($b['photo_path'])) ?>" alt="<?= e($b['service_name']) ?>" class="w-100 rounded-3 mb-3 border" style="height:170px;object-fit:cover;object-position:center 45%">
+                    <?php else: ?>
+                        <div class="w-100 rounded-3 mb-3 border bg-light text-muted d-flex align-items-center justify-content-center small" style="height:110px">
+                            <i class="fa-solid fa-image me-2"></i>No web photo uploaded yet (click Edit to upload JPG/PNG)
+                        </div>
+                    <?php endif; ?>
                     <div class="row g-2 small mb-3">
                         <div class="col-6"><span class="text-muted">Registration:</span><br><strong><?= e($b['registration_no']) ?></strong></div>
                         <div class="col-6"><span class="text-muted">NTC Permit:</span><br><strong><?= e($b['ntc_permit_no'] ?: '—') ?></strong></div>
@@ -112,13 +124,14 @@ require dirname(__DIR__) . '/includes/header.php';
     <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary fw-bold" type="submit">Register Bus</button></div>
 </form></div></div>
 
-<!-- Edit Status/GPS Modal -->
-<div class="modal fade" id="editBusModal" tabindex="-1"><div class="modal-dialog"><form method="post" class="modal-content">
+<!-- Edit Status/GPS/Photo Modal -->
+<div class="modal fade" id="editBusModal" tabindex="-1"><div class="modal-dialog"><form method="post" enctype="multipart/form-data" class="modal-content">
     <?= csrf_field() ?><input type="hidden" name="action" value="update_status"><input type="hidden" name="bus_id" id="ebId">
-    <div class="modal-header"><h5 class="modal-title fw-bold">Update Bus Status / GPS Device</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-header"><h5 class="modal-title fw-bold">Update Bus Status / GPS / Photo</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body row g-3">
         <div class="col-12"><label class="form-label small fw-semibold">Status</label><select name="status" id="ebStatus" class="form-select"><option value="active">Active</option><option value="coming_soon">Coming Soon</option><option value="maintenance">Maintenance</option><option value="inactive">Inactive</option></select></div>
         <div class="col-12"><label class="form-label small fw-semibold">GPS Device ID</label><input type="text" name="gps_device_id" id="ebGps" class="form-control" placeholder="Hardware tracker IMEI / ID"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Upload / Replace Bus Photo (JPG, PNG, WebP)</label><input type="file" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp"></div>
     </div>
     <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Update</button></div>
 </form></div></div>
