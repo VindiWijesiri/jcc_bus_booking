@@ -14,7 +14,7 @@ if (!$heroBanners && is_file(ROOT_PATH . '/' . $defaultVideo)) {
         'title' => 'Default banner',
     ]];
 }
-$heroRotationMs = max(8, (int)get_setting('hero_banner_rotation_seconds', '18')) * 1000;
+$heroRotationMs = max(5, (int)get_setting('hero_banner_rotation_seconds', '12')) * 1000;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add_review') {
     require_csrf();
@@ -100,7 +100,7 @@ require __DIR__ . '/includes/header.php';
                 $ext = strtolower(pathinfo((string)$banner['video_path'], PATHINFO_EXTENSION));
                 $mime = $ext === 'webm' ? 'video/webm' : 'video/mp4';
             ?>
-                <video class="jcc-hero-video-el<?= $i === 0 ? ' is-active' : '' ?>" <?= $i === 0 ? 'autoplay' : '' ?> muted loop playsinline preload="<?= $i === 0 ? 'auto' : 'metadata' ?>"<?= $posterRel !== '' ? ' poster="' . e(url($posterRel)) . '"' : '' ?> data-banner-index="<?= (int)$i ?>">
+                <video class="jcc-hero-video-el<?= $i === 0 ? ' is-active' : '' ?>" <?= $i === 0 ? 'autoplay' : '' ?> muted <?= count($heroBanners) === 1 ? 'loop' : '' ?> playsinline preload="auto"<?= $posterRel !== '' ? ' poster="' . e(url($posterRel)) . '"' : '' ?> data-banner-index="<?= (int)$i ?>">
                     <source src="<?= e(url($banner['video_path'])) ?>" type="<?= e($mime) ?>">
                 </video>
             <?php endforeach; ?>
@@ -124,6 +124,13 @@ require __DIR__ . '/includes/header.php';
             </p>
         </div>
     </div>
+    <?php if (count($heroBanners) > 1): ?>
+        <div class="jcc-hero-dots" aria-label="Banner video switcher">
+            <?php foreach ($heroBanners as $i => $banner): ?>
+                <button type="button" class="jcc-hero-dot<?= $i === 0 ? ' is-active' : '' ?>" data-banner-dot="<?= (int)$i ?>" aria-label="Show banner <?= (int)($i + 1) ?>"></button>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 </section>
 
 <!-- BUS BOOKING SEARCH WIDGET -->

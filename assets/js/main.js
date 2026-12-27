@@ -79,28 +79,76 @@
         });
     }, 6000);
 
-    // Home hero video(s): reduced motion, visibility, multi-banner swap
+    // Home hero video(s): reduced motion, visibility, ended-based + timed multi-banner swap
     var heroSection = document.querySelector('.jcc-hero-video');
     var heroVideos = Array.prototype.slice.call(document.querySelectorAll('.jcc-hero-video-el'));
+    var heroDots = Array.prototype.slice.call(document.querySelectorAll('[data-banner-dot]'));
     if (heroVideos.length) {
         var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var rotateMs = heroSection ? parseInt(heroSection.getAttribute('data-banner-rotate') || '0', 10) : 0;
         var current = 0;
         var rotateTimer = null;
 
-        function playIndex(idx) {
+        function clearRotate() {
+            if (rotateTimer) {
+                window.clearTimeout(rotateTimer);
+                rotateTimer = null;
+            }
+        }
+
+        function scheduleNext() {
+            clearRotate();
+            if (!prefersReduced && rotateMs > 0 && heroVideos.length > 1) {
+                rotateTimer = window.setTimeout(function () {
+                    playIndex((current + 1) % heroVideos.length, true);
+                }, rotateMs);
+            }
+        }
+
+        function playIndex(idx, restart) {
+            current = (idx + heroVideos.length) % heroVideos.length;
             heroVideos.forEach(function (vid, i) {
-                if (i === idx) {
+                if (i === current) {
                     vid.classList.add('is-active');
+                    if (restart) {
+                        try { vid.currentTime = 0; } catch (e) {}
+                    }
                     if (!prefersReduced) {
-                        vid.play().catch(function () {});
+                        var p = vid.play();
+                        if (p && typeof p.catch === 'function') p.catch(function () {});
                     }
                 } else {
                     vid.classList.remove('is-active');
                     vid.pause();
                 }
             });
-            current = idx;
+            heroDots.forEach(function (dot, i) {
+                dot.classList.toggle('is-active', i === current);
+            });
+            scheduleNext();
+        }
+
+        // Advance smoothly as soon as the active video finishes playing
+        if (heroVideos.length > 1) {
+            heroVideos.forEach(function (vid, i) {
+                vid.removeAttribute('loop');
+                vid.addEventListener('ended', function () {
+                    if (i === current && !prefersReduced) {
+                        playIndex((current + 1) % heroVideos.length, true);
+                    }
+                });
+                vid.addEventListener('error', function () {
+                    if (i === current && !prefersReduced) {
+                        playIndex((current + 1) % heroVideos.length, true);
+                    }
+                });
+            });
+            heroDots.forEach(function (dot) {
+                dot.addEventListener('click', function () {
+                    var targetIdx = parseInt(dot.getAttribute('data-banner-dot') || '0', 10);
+                    playIndex(targetIdx, true);
+                });
+            });
         }
 
         if (prefersReduced) {
@@ -109,29 +157,15 @@
                 vid.removeAttribute('autoplay');
             });
         } else {
-            playIndex(0);
-        }
-
-        if (!prefersReduced && rotateMs > 0 && heroVideos.length > 1) {
-            rotateTimer = window.setInterval(function () {
-                playIndex((current + 1) % heroVideos.length);
-            }, rotateMs);
+            playIndex(0, false);
         }
 
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) {
                 heroVideos.forEach(function (vid) { vid.pause(); });
-                if (rotateTimer) {
-                    window.clearInterval(rotateTimer);
-                    rotateTimer = null;
-                }
+                clearRotate();
             } else if (!prefersReduced) {
-                playIndex(current);
-                if (rotateMs > 0 && heroVideos.length > 1 && !rotateTimer) {
-                    rotateTimer = window.setInterval(function () {
-                        playIndex((current + 1) % heroVideos.length);
-                    }, rotateMs);
-                }
+                playIndex(current, false);
             }
         });
     }

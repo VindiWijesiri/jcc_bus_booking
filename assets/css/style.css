@@ -429,6 +429,37 @@ h3, .h3 { font-size: 1.15rem; }
 .jcc-hero-media .jcc-hero-video-el.is-active {
     opacity: 1;
 }
+.jcc-hero-dots {
+    position: absolute;
+    right: clamp(1.25rem, 4vw, 3rem);
+    bottom: 2.2rem;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(7, 21, 40, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(8px);
+}
+.jcc-hero-dot {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.48);
+    cursor: pointer;
+    transition: width 0.24s ease, background 0.24s ease;
+}
+.jcc-hero-dot.is-active {
+    width: 26px;
+    background: var(--jcc-gold-light, #F5C542);
+}
+@media (max-width: 767.98px) {
+    .jcc-hero-dots { bottom: 1.25rem; right: 1.15rem; }
+}
 .jcc-hero-scrim {
     position: absolute;
     inset: 0;
