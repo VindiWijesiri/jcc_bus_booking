@@ -171,6 +171,7 @@ require dirname(__DIR__) . '/includes/header.php';
                 <input type="hidden" name="action" value="sync_now">
                 <button type="submit" class="btn btn-primary btn-sm fw-semibold"><i class="fa-solid fa-rotate me-1"></i>Sync Live Now</button>
             </form>
+            <a href="<?= e(url('admin/settings/gps-reports.php')) ?>" class="btn btn-dark btn-sm fw-semibold"><i class="fa-solid fa-eye me-1 text-warning"></i>Reports &amp; KM</a>
             <a href="<?= e(url('track.php')) ?>" target="_blank" class="btn btn-warning btn-sm fw-bold"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Public Live Map</a>
         </div>
     </div>
@@ -225,7 +226,10 @@ require dirname(__DIR__) . '/includes/header.php';
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-2">
                                 <span class="text-muted" style="font-size:0.74rem"><i class="fa-regular fa-clock me-1"></i><?= e($p['recorded_at']) ?></span>
-                                <a href="https://www.google.com/maps?q=<?= e($p['latitude']) ?>,<?= e($p['longitude']) ?>" target="_blank" rel="noopener" class="small fw-semibold text-decoration-none" onclick="event.stopPropagation()">Google Maps <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:.65rem"></i></a>
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="<?= e(url('admin/settings/gps-reports.php?bus_id=' . (int)$p['id'] . '&type=trips&period=yesterday')) ?>" class="btn btn-sm btn-outline-primary py-0 px-2" title="View Trips, KM, Running Hours &amp; Stops" onclick="event.stopPropagation()"><i class="fa-solid fa-eye"></i></a>
+                                    <a href="https://www.google.com/maps?q=<?= e($p['latitude']) ?>,<?= e($p['longitude']) ?>" target="_blank" rel="noopener" class="small fw-semibold text-decoration-none" onclick="event.stopPropagation()">Google Maps <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:.65rem"></i></a>
+                                </div>
                             </div>
                         <?php else: ?>
                             <div class="small text-muted mt-1">Device / IMEI: <?= e($p['gps_device_id'] ?: 'Not paired yet') ?></div>

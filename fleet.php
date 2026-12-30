@@ -88,6 +88,10 @@ require __DIR__ . '/includes/header.php';
                             </div>
                         </div>
 
+                        <div class="px-3 pt-3">
+                            <?php $stickerCompact = false; require __DIR__ . '/includes/route_sticker.php'; ?>
+                        </div>
+
                         <div class="p-4 flex-grow-1 d-flex flex-column">
                             <div class="jcc-exp-spec-grid mb-3">
                                 <div class="jcc-exp-spec-item"><small>Vehicle Type</small><strong><?= e($bus['vehicle_type']) ?></strong></div>

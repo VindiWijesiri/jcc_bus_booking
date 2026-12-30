@@ -65,7 +65,7 @@ class FinanceModel
                     COUNT(*) AS trips,
                     SUM(CASE WHEN status='approved' THEN 1 ELSE 0 END) AS completed
              FROM daily_operations
-             WHERE operation_date = ? AND $opWhere"
+             WHERE operation_date = ? AND is_deleted = 0 AND $opWhere"
         );
         $tStmt->execute(array_merge([$today], $opParams));
         $todayRow = $tStmt->fetch();
@@ -79,7 +79,7 @@ class FinanceModel
                     COALESCE(SUM(total_expense),0) AS exp,
                     COUNT(*) AS trips
              FROM daily_operations
-             WHERE operation_date BETWEEN ? AND ? AND $opWhere"
+             WHERE operation_date BETWEEN ? AND ? AND is_deleted = 0 AND $opWhere"
         );
         $mStmt->execute(array_merge([$startDate, $endDate], $opParams));
         $monthRow = $mStmt->fetch();
@@ -121,10 +121,16 @@ class FinanceModel
         $dStmt->execute($depParams);
         $totalBankDeposits = (float)$dStmt->fetchColumn();
 
-        // Total Bank Balance = Opening Balance + ALL verified/recorded deposits
+        // Total Bank Balance = Opening Balance + ALL verified/recorded deposits - bank ledger outflows (maintenance/cheques)
         $openingBank = (float)$pdo->query('SELECT COALESCE(SUM(opening_balance),0) FROM bank_accounts WHERE is_active = 1')->fetchColumn();
         $allDeposits = (float)$pdo->query("SELECT COALESCE(SUM(amount),0) FROM bank_deposits WHERE 1=1 $demoClause")->fetchColumn();
-        $bankBalance = $openingBank + $allDeposits;
+        $bankLedgerNet = 0.0;
+        try {
+            $bankLedgerNet = (float)$pdo->query("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount ELSE -amount END),0) FROM bank_ledger_entries")->fetchColumn();
+        } catch (Throwable $e) {
+            $bankLedgerNet = 0.0;
+        }
+        $bankBalance = $openingBank + $allDeposits + $bankLedgerNet;
 
         // CASH IN HAND = Total Cash IN - Total Cash OUT from cash_transactions ledger
         $cashSql = "SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount ELSE -amount END),0)
@@ -142,13 +148,43 @@ class FinanceModel
         $loanSql = "SELECT COALESCE(SUM(remaining_principal),0) FROM loans WHERE status IN ('active','overdue') $demoClause";
         $outstandingLoans = (float)$pdo->query($loanSql)->fetchColumn();
 
-        // PENDING STAFF PAYMENTS
+        // TOTAL SALARY (selected period month) & PENDING STAFF PAYMENTS & OUTSTANDING ADVANCES
+        $salMonth = substr($endDate, 0, 7);
+        $totSalStmt = $pdo->prepare("SELECT COALESCE(SUM(net_salary),0) FROM salaries WHERE salary_month = ? $demoClause");
+        $totSalStmt->execute([$salMonth]);
+        $totalSalary = (float)$totSalStmt->fetchColumn();
         $salSql = "SELECT COALESCE(SUM(GREATEST(net_salary - paid_amount, 0)),0) FROM salaries WHERE status IN ('pending','partial') $demoClause";
         $pendingSalaries = (float)$pdo->query($salSql)->fetchColumn();
+        $outstandingAdvances = 0.0;
+        try {
+            $outstandingAdvances = (float)$pdo->query("SELECT COALESCE(SUM(GREATEST(amount - repaid_amount, 0)),0) FROM staff_advances WHERE status IN ('outstanding','partial')")->fetchColumn();
+        } catch (Throwable $e) {}
 
-        // BOOKING SUMMARY
-        $bkWhere = '1=1' . $demoClause;
-        $bkParams = [];
+        // BANK RECONCILIATION & SYNC STATUS (distinguishes true 0.00 vs missing/unsynced data)
+        $hasBankData = ((int)$pdo->query('SELECT COUNT(*) FROM bank_deposits')->fetchColumn() > 0)
+            || ($openingBank != 0.0);
+        try {
+            $hasBankData = $hasBankData || ((int)$pdo->query('SELECT COUNT(*) FROM bank_ledger_entries')->fetchColumn() > 0);
+        } catch (Throwable $e) {}
+        $depMeta = $pdo->query(
+            "SELECT MAX(created_at) AS last_dep_at,
+                    MAX(CASE WHEN reconciliation_status='verified' THEN COALESCE(verified_at, created_at) END) AS last_rec_at,
+                    SUM(CASE WHEN reconciliation_status='pending' THEN 1 ELSE 0 END) AS unrec_cnt,
+                    SUM(CASE WHEN reconciliation_status='discrepancy' THEN 1 ELSE 0 END) AS disc_cnt
+             FROM bank_deposits"
+        )->fetch() ?: [];
+        $syncPendingCnt = 0;
+        $syncFailedCnt = 0;
+        $openPayablesDue = 0.0;
+        try {
+            $syncPendingCnt = (int)$pdo->query("SELECT COUNT(*) FROM maintenance_expenses WHERE sync_status='pending'")->fetchColumn();
+            $syncFailedCnt = (int)$pdo->query("SELECT COUNT(*) FROM maintenance_expenses WHERE sync_status='failed'")->fetchColumn();
+            $openPayablesDue = (float)$pdo->query("SELECT COALESCE(SUM(balance_amount),0) FROM supplier_payables WHERE status IN ('open','partial')")->fetchColumn();
+        } catch (Throwable $e) {}
+
+        // BOOKING SUMMARY — Strictly aligned with the selected reporting period ($startDate .. $endDate) & Asia/Colombo timezone
+        $bkWhere = 'travel_date BETWEEN ? AND ?' . $demoClause;
+        $bkParams = [$startDate, $endDate];
         if ($busId) {
             $bkWhere .= ' AND bus_id = ?';
             $bkParams[] = $busId;
@@ -167,11 +203,15 @@ class FinanceModel
         $bkStmt->execute($bkParams);
         $bkRow = $bkStmt->fetch();
 
-        $seatWhere = "bs.seat_status IN ('locked','reserved','confirmed')" . ($realOnly ? ' AND b.is_demo = 0' : '');
-        $seatParams = [];
+        $seatWhere = "bs.seat_status IN ('locked','reserved','confirmed') AND b.travel_date BETWEEN ? AND ?" . ($realOnly ? ' AND b.is_demo = 0' : '');
+        $seatParams = [$startDate, $endDate];
         if ($busId) {
             $seatWhere .= ' AND bs.bus_id = ?';
             $seatParams[] = $busId;
+        }
+        if ($routeId) {
+            $seatWhere .= ' AND b.route_id = ?';
+            $seatParams[] = $routeId;
         }
         $stStmt = $pdo->prepare(
             "SELECT COUNT(*) FROM booking_seats bs
@@ -193,6 +233,7 @@ class FinanceModel
         return [
             'range_start'            => $startDate,
             'range_end'              => $endDate,
+            'timezone'               => date_default_timezone_get(),
             'today_income'           => $todayIncome,
             'today_expenses'         => $todayExpenses,
             'today_profit'           => $todayProfit,
@@ -205,7 +246,18 @@ class FinanceModel
             'period_profit'          => $periodProfit,
             'period_trips'           => (int)$monthRow['trips'],
             'bank_balance'           => $bankBalance,
+            'has_bank_data'          => $hasBankData,
+            'last_bank_deposit_at'   => $depMeta['last_dep_at'] ?? null,
+            'last_bank_reconciled_at'=> $depMeta['last_rec_at'] ?? null,
+            'unreconciled_deposits'  => (int)($depMeta['unrec_cnt'] ?? 0),
+            'discrepancy_deposits'   => (int)($depMeta['disc_cnt'] ?? 0),
+            'sync_pending_cnt'       => $syncPendingCnt,
+            'sync_failed_cnt'        => $syncFailedCnt,
+            'open_payables_due'      => $openPayablesDue,
             'outstanding_loans'      => $outstandingLoans,
+            'total_salary'           => $totalSalary,
+            'salary_month'           => $salMonth,
+            'outstanding_advances'   => $outstandingAdvances,
             'pending_staff_payments' => $pendingSalaries,
             'pending_bookings'       => (int)($bkRow['pending_cnt'] ?? 0),
             'confirmed_bookings'     => (int)($bkRow['confirmed_cnt'] ?? 0),
@@ -215,6 +267,77 @@ class FinanceModel
             'docs_expiring_7'        => (int)($docRow['exp_7_cnt'] ?? 0),
             'docs_expiring_30'       => (int)($docRow['exp_30_cnt'] ?? 0),
             'has_demo'               => has_demo_data(),
+        ];
+    }
+
+    /**
+     * Real-time integration connection statuses (DirectPay, SMS Text.lk, Bus GPS).
+     * Never returns credentials or IMEIs!
+     */
+    public static function getIntegrationStatuses(): array
+    {
+        $pdo = db();
+
+        // DirectPay
+        $dpMode = get_setting('directpay_mode', 'disabled');
+        $dpHasKey = trim(get_setting('directpay_api_key', '')) !== '';
+        $dpLast = null;
+        $dpFail = 0;
+        try {
+            $r = $pdo->query("SELECT MAX(created_at) last_at, SUM(CASE WHEN status IN ('failed','error') THEN 1 ELSE 0 END) fail_cnt FROM payment_gateway_logs")->fetch() ?: [];
+            $dpLast = $r['last_at'] ?? null;
+            $dpFail = (int)($r['fail_cnt'] ?? 0);
+        } catch (Throwable $e) {}
+
+        // SMS (Text.lk)
+        $smsEnabled = get_setting('sms_enabled', '0') === '1';
+        $smsHasTok = trim(get_setting('sms_api_token', '')) !== '';
+        $smsLast = null;
+        $smsFail = 0;
+        try {
+            $r = $pdo->query("SELECT MAX(CASE WHEN status='sent' THEN created_at END) last_ok, SUM(CASE WHEN status!='sent' THEN 1 ELSE 0 END) fail_cnt FROM sms_logs")->fetch() ?: [];
+            $smsLast = $r['last_ok'] ?? null;
+            $smsFail = (int)($r['fail_cnt'] ?? 0);
+        } catch (Throwable $e) {}
+
+        // GPS Tracking (LankaGPS NC-7431 + KainGlobe ND-3774)
+        $gpsRows = [];
+        try {
+            $q = $pdo->query(
+                "SELECT gp.bus_id, b.bus_code, b.registration_no, gp.source, gp.recorded_at, gp.location_text, gp.speed_kmh
+                 FROM gps_positions gp
+                 JOIN buses b ON b.id = gp.bus_id
+                 INNER JOIN (SELECT bus_id, MAX(id) max_id FROM gps_positions GROUP BY bus_id) latest
+                   ON latest.max_id = gp.id
+                 ORDER BY gp.bus_id ASC"
+            );
+            $gpsRows = $q->fetchAll();
+        } catch (Throwable $e) {}
+
+        return [
+            'directpay' => [
+                'mode'      => $dpMode,
+                'connected' => ($dpMode !== 'disabled' && $dpHasKey),
+                'last_sync' => $dpLast,
+                'fail_cnt'  => $dpFail,
+                'error'     => ($dpMode !== 'disabled' && !$dpHasKey) ? 'API key missing' : null,
+            ],
+            'sms' => [
+                'provider'  => get_setting('sms_provider', 'text.lk'),
+                'connected' => ($smsEnabled && $smsHasTok),
+                'last_ok'   => $smsLast,
+                'fail_cnt'  => $smsFail,
+                'error'     => ($smsEnabled && !$smsHasTok) ? 'API token missing' : null,
+            ],
+            'gps' => [
+                'traccar_enabled' => get_setting('traccar_enabled', '0') === '1',
+                'traccar_sync'    => get_setting('traccar_last_sync', ''),
+                'traccar_error'   => get_setting('traccar_last_error', ''),
+                'ktrack_enabled'  => get_setting('ktrack_enabled', '0') === '1',
+                'ktrack_sync'     => get_setting('ktrack_last_sync', ''),
+                'ktrack_error'    => get_setting('ktrack_last_error', ''),
+                'vehicles'        => $gpsRows,
+            ],
         ];
     }
 
@@ -241,7 +364,7 @@ class FinanceModel
                     COALESCE(SUM(total_expense),0) AS exp,
                     COALESCE(SUM(net_profit),0) AS prof
              FROM daily_operations
-             WHERE operation_date BETWEEN ? AND ? AND status IN ('approved','submitted') $demoClause $busClause
+             WHERE operation_date BETWEEN ? AND ? AND is_deleted = 0 AND status IN ('approved','submitted') $demoClause $busClause
              GROUP BY operation_date
              ORDER BY operation_date ASC"
         );
@@ -267,7 +390,7 @@ class FinanceModel
              FROM buses b
              LEFT JOIN daily_operations o
                ON o.bus_id = b.id AND o.operation_date BETWEEN ? AND ?
-                  AND o.status IN ('approved','submitted') $demoClause
+                  AND o.is_deleted = 0 AND o.status IN ('approved','submitted') $demoClause
              GROUP BY b.id, b.bus_code, b.service_name
              ORDER BY b.id ASC"
         );
@@ -278,7 +401,7 @@ class FinanceModel
         $fuelStmt = $pdo->prepare(
             "SELECT operation_date AS dt, COALESCE(SUM(fuel_expense),0) AS fuel
              FROM daily_operations
-             WHERE operation_date BETWEEN ? AND ? AND status IN ('approved','submitted') $demoClause $busClause
+             WHERE operation_date BETWEEN ? AND ? AND is_deleted = 0 AND status IN ('approved','submitted') $demoClause $busClause
              GROUP BY operation_date ORDER BY operation_date ASC"
         );
         $fuelStmt->execute([$startDate, $endDate]);
@@ -300,7 +423,7 @@ class FinanceModel
                     COALESCE(SUM(total_expense),0) AS exp
              FROM daily_operations
              WHERE operation_date >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-               AND status IN ('approved','submitted') $demoClause $busClause
+               AND is_deleted = 0 AND status IN ('approved','submitted') $demoClause $busClause
              GROUP BY ym ORDER BY ym ASC"
         );
         $monthlyRows = $mStmt->fetchAll();

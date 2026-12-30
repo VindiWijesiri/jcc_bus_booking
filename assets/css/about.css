@@ -951,6 +951,10 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     padding: 1.15rem 1.2rem;
     height: 100%;
 }
+.jcc-exp-timetable-box .jcc-time-cell {
+    white-space: nowrap;
+    width: 1%;
+}
 .jcc-exp-stop-chip {
     display: inline-flex;
     align-items: center;

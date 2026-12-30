@@ -87,10 +87,12 @@ $selectedSched = !empty($_GET['schedule_id']) ? (int)$_GET['schedule_id'] : 0;
                 <button type="button" class="jcc-theme-btn" data-theme-toggle aria-label="Toggle dark mode"><i class="fa-solid fa-moon"></i></button>
             </div>
             <span class="badge bg-dark bg-opacity-50 px-2 py-2 small"><span class="live-dot me-1"></span><span id="liveStatus">Live</span> &bull; <span id="syncTime">--:--</span></span>
+            <a href="<?= e(url('conductor/ticket-issue.php?bus_id=' . $selectedBusId)) ?>" class="btn btn-sm btn-warning fw-bold"><i class="fa-solid fa-receipt me-1"></i>Issue Ticket</a>
+            <a href="<?= e(url('conductor/maintenance-expense.php?bus_id=' . $selectedBusId)) ?>" class="btn btn-sm btn-outline-light" title="Non-Operating / Maintenance Expense"><i class="fa-solid fa-screwdriver-wrench me-1"></i>Maint.</a>
             <?php if ($isSuper): ?>
                 <a href="<?= e(url('admin/dashboard/index.php')) ?>" class="btn btn-sm btn-outline-light">ERP</a>
             <?php endif; ?>
-            <a href="<?= e(url('logout.php')) ?>" class="btn btn-sm btn-warning fw-bold"><i class="fa-solid fa-right-from-bracket"></i></a>
+            <a href="<?= e(url('logout.php')) ?>" class="btn btn-sm btn-outline-warning fw-bold"><i class="fa-solid fa-right-from-bracket"></i></a>
         </div>
     </div>
 </header>

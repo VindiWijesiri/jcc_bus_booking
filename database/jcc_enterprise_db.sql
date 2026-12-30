@@ -1406,18 +1406,18 @@ INSERT INTO `bank_accounts` (`id`, `bank_name`, `branch`, `account_name`, `accou
 -- BUSINESS DIVISIONS (12 DIVISIONS)
 -- ---------------------------------------------------------------------
 INSERT INTO `business_divisions` (`id`, `name`, `tagline`, `description`, `icon_class`, `link_url`, `sort_order`, `is_featured`) VALUES
-(1, 'JCC.LK', 'Electronics, Sales & Repairs', 'Quality electronics, computer accessories, gadgets, and dependable technical repair services.', 'fa-solid fa-microchip', 'divisions.php#jcc', 1, 1),
-(2, 'Jayathissa Lanka Super', 'Wholesale & Retail', 'Essential household items, groceries, and everyday supplies serving families and retail partners.', 'fa-solid fa-store', 'divisions.php#super', 2, 1),
-(3, 'EZYMART.LK', 'Beauty & Cosmetics', 'Curated skincare, personal care, beauty products, and lifestyle essentials.', 'fa-solid fa-wand-magic-sparkles', 'divisions.php#ezymart', 3, 0),
-(4, 'SINDU.LK', 'Music & Entertainment', 'Digital entertainment, music services, and creative media platforms for Sri Lankan audiences.', 'fa-solid fa-music', 'divisions.php#sindu', 4, 0),
-(5, 'Jayathissa Lanka Agro', 'Agriculture', 'Supporting local farming communities with agricultural products and practical agro solutions.', 'fa-solid fa-wheat-awn', 'divisions.php#agro', 5, 0),
+(1, 'JCC.LK', 'Electronics, Sales & Repairs', 'Quality electronics, computer accessories, gadgets, and dependable technical repair services.', 'fa-solid fa-microchip', 'division.php?slug=electronics', 1, 1),
+(2, 'Jayathissa Lanka Super', 'Wholesale & Retail', 'Essential household items, groceries, and everyday supplies serving families and retail partners.', 'fa-solid fa-store', 'division.php?slug=super', 2, 1),
+(3, 'EZYMART.LK', 'Beauty & Cosmetics', 'Curated skincare, personal care, beauty products, and lifestyle essentials.', 'fa-solid fa-wand-magic-sparkles', 'division.php?slug=ezymart', 3, 0),
+(4, 'SINDU.LK', 'Music & Entertainment', 'Digital entertainment, music services, and creative media platforms for Sri Lankan audiences.', 'fa-solid fa-music', 'division.php?slug=sindu', 4, 0),
+(5, 'Jayathissa Lanka Agro', 'Agriculture', 'Supporting local farming communities with agricultural products and practical agro solutions.', 'fa-solid fa-wheat-awn', 'division.php?slug=agro', 5, 0),
 (6, 'Jayathissa Lanka Express', 'Passenger Transportation', 'Reliable daily passenger bus services across Nuwaragala, Siripura, Dehiaththakandiya, Mahiyanganaya, Kandy & soon Colombo.', 'fa-solid fa-bus', 'express.php', 6, 1),
-(7, 'Jayathissa Lanka Technologies', 'Information Technology', 'Web systems, enterprise software, networking, and digital transformation solutions.', 'fa-solid fa-laptop-code', 'divisions.php#tech', 7, 1),
-(8, 'Jayathissa Lanka Pay', 'Bill Payment Services', 'Fast, convenient utility bill payments and financial facilitation services.', 'fa-solid fa-credit-card', 'divisions.php#pay', 8, 0),
-(9, 'Jayathissa Lanka Fashion', 'Fashion & Lifestyle', 'Contemporary clothing, footwear, and lifestyle accessories for every generation.', 'fa-solid fa-shirt', 'divisions.php#fashion', 9, 0),
-(10, 'Jayathissa Lanka Spares', 'Heavy Vehicle Spares', 'Reliable heavy vehicle spare parts and commercial fleet components.', 'fa-solid fa-gears', 'divisions.php#spares', 10, 0),
-(11, 'Jayathissa Lanka Lubricants', 'Automotive Lubricants', 'Quality engine oils, gear oils, and automotive lubrication products.', 'fa-solid fa-oil-can', 'divisions.php#lubricants', 11, 0),
-(12, 'Jayathissa Lanka Mobile', 'Mobile Phones & Accessories', 'Smartphones, original accessories, and mobile servicing solutions.', 'fa-solid fa-mobile-screen-button', 'divisions.php#mobile', 12, 0);
+(7, 'Jayathissa Lanka Technologies', 'Information Technology', 'Web systems, enterprise software, networking, and digital transformation solutions.', 'fa-solid fa-laptop-code', 'division.php?slug=technologies', 7, 1),
+(8, 'Jayathissa Lanka Pay', 'Bill Payment Services', 'Fast, convenient utility bill payments and financial facilitation services.', 'fa-solid fa-credit-card', 'division.php?slug=pay', 8, 0),
+(9, 'Jayathissa Lanka Fashion', 'Fashion & Lifestyle', 'Contemporary clothing, footwear, and lifestyle accessories for every generation.', 'fa-solid fa-shirt', 'division.php?slug=fashion', 9, 0),
+(10, 'Jayathissa Lanka Spares', 'Heavy Vehicle Spares', 'Reliable heavy vehicle spare parts and commercial fleet components.', 'fa-solid fa-gears', 'division.php?slug=spares', 10, 0),
+(11, 'Jayathissa Lanka Lubricants', 'Automotive Lubricants', 'Quality engine oils, gear oils, and automotive lubrication products.', 'fa-solid fa-oil-can', 'division.php?slug=lubricants', 11, 0),
+(12, 'Jayathissa Lanka Mobile', 'Mobile Phones & Accessories', 'Smartphones, original accessories, and mobile servicing solutions.', 'fa-solid fa-mobile-screen-button', 'division.php?slug=mobile', 12, 0);
 
 -- ---------------------------------------------------------------------
 -- WEBSITE CONTENT (CMS-EDITABLE)

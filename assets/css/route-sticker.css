@@ -1,0 +1,185 @@
+/* =====================================================================
+ * JCC.LK - Authentic Sri Lankan NTC-Style Bus Route Sticker / Board
+ * Uses bold rounded Sinhala & Tamil display typography (FM-style heavy look)
+ * with real Unicode legibility and zero text clipping across all screens.
+ * ===================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Noto+Sans+Sinhala:wght@700;800;900&family=Noto+Sans+Tamil:wght@700;800&display=swap');
+
+.jcc-route-sticker {
+    --stk-bg: #FFF000;
+    --stk-accent: #CC1414;
+    --stk-ink: #CC1414;
+    --stk-num-ink: #FFF000;
+    --stk-border: #CC1414;
+
+    display: grid;
+    grid-template-columns: clamp(36px, 9%, 52px) minmax(0, 1fr) clamp(62px, 16%, 92px) minmax(0, 1fr) clamp(38px, 10%, 56px);
+    align-items: stretch;
+    width: 100%;
+    background: var(--stk-bg);
+    border: 3px solid var(--stk-border);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    user-select: none;
+    line-height: 1.08;
+    font-family: 'Barlow Condensed', 'Inter', sans-serif;
+}
+
+.jcc-route-sticker.is-ac {
+    --stk-bg: #008000;
+    --stk-accent: #FFFFFF;
+    --stk-ink: #FFFFFF;
+    --stk-num-ink: #008000;
+    --stk-border: #006400;
+}
+
+.jcc-route-sticker.is-alt-invert {
+    --stk-bg: #CC1414;
+    --stk-accent: #FFF000;
+    --stk-ink: #FFF000;
+    --stk-num-ink: #CC1414;
+    --stk-border: #B91C1C;
+}
+
+.jcc-stk-side {
+    background: var(--stk-accent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 2px;
+    gap: 2px;
+}
+
+.jcc-stk-circle {
+    width: clamp(24px, 5.2vw, 34px);
+    height: clamp(24px, 5.2vw, 34px);
+    border-radius: 50%;
+    border: 3px solid var(--stk-num-ink);
+    background: transparent;
+    color: var(--stk-num-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: clamp(0.85rem, 2.2vw, 1.25rem);
+    line-height: 1;
+}
+
+.jcc-stk-ac-tag {
+    background: var(--stk-num-ink);
+    color: var(--stk-accent);
+    font-size: 0.6rem;
+    font-weight: 900;
+    padding: 1px 4px;
+    border-radius: 3px;
+    letter-spacing: 0.4px;
+    line-height: 1.1;
+}
+
+.jcc-stk-dest {
+    min-width: 0;
+    padding: clamp(5px, 1vw, 9px) clamp(5px, 1.1vw, 10px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    color: var(--stk-ink);
+    overflow: hidden;
+}
+
+.jcc-stk-dest.is-left { align-items: flex-start; text-align: left; }
+.jcc-stk-dest.is-right { align-items: flex-end; text-align: right; }
+
+.jcc-stk-si {
+    font-family: 'FM Samantha', 'FMSamantha', 'Noto Sans Sinhala', 'Yaldevi', sans-serif;
+    font-weight: 900;
+    font-size: clamp(0.72rem, 1.55vw, 1.06rem);
+    line-height: 1.22;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    letter-spacing: -0.01em;
+}
+
+.jcc-stk-ta {
+    font-family: 'Noto Sans Tamil', sans-serif;
+    font-weight: 700;
+    font-size: clamp(0.6rem, 1.15vw, 0.8rem);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    opacity: 0.96;
+}
+
+.jcc-stk-en {
+    font-family: 'Barlow Condensed', 'Inter', sans-serif;
+    font-weight: 900;
+    font-size: clamp(0.66rem, 1.3vw, 0.94rem);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.jcc-stk-num {
+    background: var(--stk-accent);
+    color: var(--stk-num-ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 3px;
+    font-family: 'Barlow Condensed', 'Inter', sans-serif;
+    font-weight: 900;
+    text-align: center;
+    line-height: 0.92;
+}
+
+.jcc-stk-num .num-main {
+    font-size: clamp(1.35rem, 3.1vw, 2.2rem);
+    letter-spacing: -0.02em;
+}
+
+.jcc-stk-num .num-main.is-long {
+    font-size: clamp(1.05rem, 2.2vw, 1.55rem);
+}
+
+.jcc-stk-num .num-sub {
+    font-size: clamp(0.75rem, 1.5vw, 1.05rem);
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+}
+
+/* Compact variation for Express grid & Routes header */
+.jcc-route-sticker.is-compact {
+    grid-template-columns: 32px minmax(0, 1fr) minmax(56px, 72px) minmax(0, 1fr) 36px;
+    border-width: 2.5px;
+}
+.jcc-route-sticker.is-compact .jcc-stk-circle {
+    width: 22px; height: 22px; font-size: 0.78rem; border-width: 2px;
+}
+.jcc-route-sticker.is-compact .jcc-stk-si { font-size: clamp(0.68rem, 1.1vw, 0.88rem); }
+.jcc-route-sticker.is-compact .jcc-stk-ta { font-size: clamp(0.56rem, 0.9vw, 0.68rem); }
+.jcc-route-sticker.is-compact .jcc-stk-en { font-size: clamp(0.6rem, 0.95vw, 0.76rem); }
+.jcc-route-sticker.is-compact .jcc-stk-num .num-main { font-size: clamp(1.1rem, 1.9vw, 1.5rem); }
+.jcc-route-sticker.is-compact .jcc-stk-num .num-main.is-long { font-size: clamp(0.92rem, 1.5vw, 1.2rem); }
+.jcc-route-sticker.is-compact .jcc-stk-num .num-sub { font-size: 0.68rem; }
+
+@media (max-width: 480px) {
+    .jcc-route-sticker {
+        grid-template-columns: 28px minmax(0, 1fr) 52px minmax(0, 1fr) 30px;
+    }
+    .jcc-stk-circle { width: 20px; height: 20px; font-size: 0.7rem; border-width: 2px; }
+    .jcc-stk-si { font-size: 0.66rem; }
+    .jcc-stk-ta { font-size: 0.54rem; }
+    .jcc-stk-en { font-size: 0.56rem; }
+    .jcc-stk-num .num-main { font-size: 1.05rem; }
+    .jcc-stk-num .num-main.is-long { font-size: 0.88rem; }
+}

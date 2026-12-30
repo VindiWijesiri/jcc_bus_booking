@@ -156,7 +156,7 @@ function format_time(?string $time): string
         return '—';
     }
     $ts = strtotime($time);
-    return $ts ? date('h:i A', $ts) : $time;
+    return $ts ? date('h:i', $ts) . "\u{00A0}" . date('A', $ts) : $time;
 }
 
 /**
@@ -400,15 +400,56 @@ function audit_log(string $action, string $module, int|string|null $recordId = n
 }
 
 /**
- * Create an admin notification.
+ * Create an admin notification and automatically email info@jcc.lk & jayathissapvt@gmail.com.
  */
 function add_notification(string $type, string $title, string $message, ?string $link = null, ?int $userId = null): void
 {
+    static $sendingMail = false;
     try {
         $stmt = db()->prepare('INSERT INTO notifications (user_id, type, title, message, link) VALUES (?, ?, ?, ?, ?)');
         $stmt->execute([$userId, $type, $title, $message, $link]);
     } catch (Throwable $e) {
         error_log('Notification error: ' . $e->getMessage());
+    }
+
+    // Auto-forward every notification to configured admin emails (never blocks or breaks app logic)
+    if ($sendingMail || get_setting('admin_email_notifications', '1') !== '1') {
+        return;
+    }
+    $sendingMail = true;
+    try {
+        $badgeColor = match ($type) {
+            'danger', 'error' => '#DC2626',
+            'warning'         => '#D97706',
+            'success'         => '#16A34A',
+            default           => '#1D4ED8',
+        };
+        $fullLink = $link ? (str_starts_with($link, 'http') ? $link : 'https://www.jcc.lk/' . ltrim($link, '/')) : 'https://www.jcc.lk/admin/dashboard/index.php';
+        $safeTitle = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+        $safeMsg   = nl2br(htmlspecialchars($message, ENT_QUOTES, 'UTF-8'));
+        $safeType  = htmlspecialchars(strtoupper($type), ENT_QUOTES, 'UTF-8');
+        $safeUrl   = htmlspecialchars($fullLink, ENT_QUOTES, 'UTF-8');
+        $html = '<div style="font-family:Arial,sans-serif;max-width:580px;margin:0 auto;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden">'
+            . '<div style="background:#0B1F3A;padding:16px 20px;border-bottom:3px solid #D4A017">'
+            . '<div style="color:#F5C542;font-weight:800;font-size:15px">' . htmlspecialchars(COMPANY_NAME, ENT_QUOTES, 'UTF-8') . '</div>'
+            . '<div style="color:#CBD5E1;font-size:11px;margin-top:2px">ERP Notification Alert &bull; ' . date('d M Y, h:i A') . '</div>'
+            . '</div>'
+            . '<div style="padding:20px;background:#FFFFFF;color:#1E293B">'
+            . '<span style="display:inline-block;background:' . $badgeColor . ';color:#FFFFFF;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.5px">' . $safeType . '</span>'
+            . '<h2 style="margin:12px 0 8px;font-size:17px;color:#0B1F3A">' . $safeTitle . '</h2>'
+            . '<p style="margin:0 0 18px;font-size:13.5px;line-height:1.55;color:#334155">' . $safeMsg . '</p>'
+            . '<a href="' . $safeUrl . '" style="display:inline-block;background:#1D4ED8;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:13px;padding:10px 18px;border-radius:7px">Open in Admin ERP &rarr;</a>'
+            . '</div>'
+            . '<div style="background:#F8FAFC;padding:10px 20px;font-size:11px;color:#64748B;border-top:1px solid #E2E8F0">'
+            . 'Sent automatically from info@jcc.lk &bull; Manage in Admin ERP &rarr; DirectPay, SMS &amp; Email Config.'
+            . '</div></div>';
+        if (class_exists('MailController')) {
+            MailController::sendToAdmins('[JCC Alert] ' . $title, $html);
+        }
+    } catch (Throwable $e) {
+        error_log('Notification email error: ' . $e->getMessage());
+    } finally {
+        $sendingMail = false;
     }
 }
 

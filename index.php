@@ -52,11 +52,8 @@ require __DIR__ . '/includes/header.php';
 <div class="jcc-preloader no-print" id="jccPreloader" aria-hidden="true">
     <div class="jcc-preloader-bg"></div>
     <div class="jcc-preloader-core">
-        <div class="jcc-preloader-emblem">
-            <span class="jcc-preloader-ring jcc-ring-outer"></span>
-            <span class="jcc-preloader-ring jcc-ring-inner"></span>
-            <img src="<?= e(url('assets/images/favicon.png')) ?>" alt="Jayathissa Lanka" class="jcc-preloader-icon">
-        </div>
+        <img src="<?= e(url('assets/images/jcc-logo-white.png')) ?>" alt="Jayathissa Lanka" class="jcc-preloader-logo">
+        <p class="jcc-preloader-type"><span id="jccTypeText"></span><i aria-hidden="true"></i></p>
         <div class="jcc-preloader-bar"><span></span></div>
         <p class="jcc-preloader-tagline">Building Trust &bull; Creating Opportunities</p>
     </div>
@@ -69,21 +66,37 @@ require __DIR__ . '/includes/header.php';
         el.remove();
         return;
     }
+    var line = 'Welcome to <?= e(COMPANY_NAME) ?>';
+    var target = document.getElementById('jccTypeText');
+    var typed = false;
+    var i = 0;
+    function typeStep() {
+        if (!target) { typed = true; return; }
+        target.textContent = line.slice(0, i);
+        if (i < line.length) {
+            i += 1;
+            setTimeout(typeStep, 42);
+        } else {
+            typed = true;
+        }
+    }
+    typeStep();
     var closed = false;
+    var watch = 0;
     function hideLoader() {
-        if (closed) return;
+        if (closed || !typed) return;
         closed = true;
+        if (watch) clearInterval(watch);
         el.classList.add('is-done');
         setTimeout(function () { el.remove(); }, 650);
     }
-    var minShow = setTimeout(function () {
-        if (document.readyState === 'complete') hideLoader();
-    }, 950);
     window.addEventListener('load', function () {
-        setTimeout(hideLoader, 900);
+        setTimeout(hideLoader, 400);
     });
-    // Hard failsafe so page is never stuck
-    setTimeout(hideLoader, 2000);
+    watch = setInterval(function () {
+        if (document.readyState === 'complete') hideLoader();
+    }, 200);
+    setTimeout(function () { typed = true; hideLoader(); }, 4200);
 })();
 </script>
 
@@ -256,10 +269,20 @@ if ($firstBanner) {
 
 <!-- BUSINESS DIVISIONS -->
 <?php
-$divisionLinks = [];
-foreach ($divisions as $div) {
-    $divisionLinks[(int)$div['sort_order']] = $div['link_url'] ?: 'divisions.php';
-}
+$divisionPages = [
+    1 => 'division.php?slug=electronics',
+    2 => 'division.php?slug=super',
+    3 => 'division.php?slug=ezymart',
+    4 => 'division.php?slug=sindu',
+    5 => 'division.php?slug=agro',
+    6 => 'express.php',
+    7 => 'division.php?slug=technologies',
+    8 => 'division.php?slug=pay',
+    9 => 'division.php?slug=fashion',
+    10 => 'division.php?slug=spares',
+    11 => 'division.php?slug=lubricants',
+    12 => 'division.php?slug=mobile',
+];
 $divisionCards = [
     ['n'=>'01','cat'=>'Electronics','icon'=>'fa-solid fa-desktop','c1'=>'#8B6CFF','c2'=>'#6D4DFF','name'=>'JCC.LK','tag'=>'Buy • Sell • Repair','text'=>'Jayathissa Ceylon Company — your trusted destination for electronics, offering quality products, reliable repairs and professional technical services.','points'=>['Buying and selling new and used electronics','Mobile phones, computers and electronic accessories','Professional electronic repairs and maintenance','Certified technicians and genuine replacement parts','Technical support and after-sales service']],
     ['n'=>'02','cat'=>'Supermarket','icon'=>'fa-solid fa-basket-shopping','c1'=>'#34D399','c2'=>'#16A34A','name'=>'Jayathissa Lanka Super','tag'=>'Wholesale & Retail','text'=>'Your convenient destination for fresh groceries, food products and everyday household essentials at competitive wholesale and retail prices.','points'=>['Fresh vegetables, fruits and grocery items','Rice, flour, sugar and essential food products','Household and cleaning products','Personal care and daily essentials','Wholesale supplies for shops and businesses','Affordable retail shopping for families']],
@@ -302,6 +325,7 @@ $divisionCards = [
                 <?php foreach ($divisionCards as $i => $card):
                     $order = (int)$card['n'];
                     $href = url($divisionLinks[$order] ?? 'divisions.php');
+                    $cta = ($card['cta'] ?? '') !== '' ? $card['cta'] : 'Open this division';
                 ?>
                     <article class="jcc-folio-card<?= $i === 0 ? ' is-on' : '' ?>" style="--c1:<?= e($card['c1']) ?>;--c2:<?= e($card['c2']) ?>" role="tabpanel">
                         <aside class="jcc-folio-side">

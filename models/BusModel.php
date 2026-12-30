@@ -133,18 +133,149 @@ class BusModel
     }
 
     /**
-     * Distinct stop names across active fare stages for public search dropdowns.
+     * Normalize common passenger stop spelling / alias variants to real fare_stages names.
+     * Only maps true equivalents (never fabricates fares or non-existent routes).
+     */
+    private static function expandStopAliases(string $stop, int $busId = 0): array
+    {
+        $clean = trim($stop);
+        if ($clean === '') {
+            return [];
+        }
+        $candidates = [$clean];
+        $low = strtolower($clean);
+        // Kandy <-> Mahanuwara
+        if (str_contains($low, 'kandy') || str_contains($low, 'mahanuwara')) {
+            $candidates[] = 'Mahanuwara';
+            $candidates[] = 'Kandy';
+        }
+        // Dehiattakandiya <-> Dehiaththakandiya
+        if (str_contains($low, 'dehiat')) {
+            $candidates[] = 'Dehiaththakandiya';
+            $candidates[] = 'Dehiaththakandiya Bus Stand';
+            $candidates[] = 'Dehiattakandiya';
+        }
+        // Ihala Yakkure / Yakkure is stage 1 ("Nuwaragala" Rs 0.00) specifically on Bus 02 & Bus 03 routes
+        if (str_contains($low, 'yakkure')) {
+            $candidates[] = 'Ihala Yakkure';
+            if ($busId > 0) {
+                $rsChk = db()->prepare("SELECT COUNT(*) FROM route_stops rs JOIN routes r ON r.id = rs.route_id WHERE r.bus_id = ? AND LOWER(rs.stop_name_en) LIKE '%yakkure%'");
+                $rsChk->execute([$busId]);
+                if ((int)$rsChk->fetchColumn() > 0) {
+                    $candidates[] = 'Nuwaragala';
+                }
+            }
+        }
+        // Remove parenthetical suffixes e.g. "Kandy (Mahanuwara)" -> "Kandy"
+        $stripped = trim((string)preg_replace('/\s*\([^)]*\)\s*/', '', $clean));
+        if ($stripped !== '' && strcasecmp($stripped, $clean) !== 0) {
+            $candidates[] = $stripped;
+        }
+        return array_values(array_unique($candidates));
+    }
+
+    /**
+     * Distinct stop names across active fare stages AND route stops for public search dropdowns.
+     * Places major route hubs first, followed by all remaining stops A–Z.
      */
     public static function allSearchableStops(): array
     {
-        $stmt = db()->query(
-            "SELECT DISTINCT stop_name_en, MAX(stop_name_si) AS stop_name_si
+        $map = [];
+        $rows = db()->query(
+            "SELECT stop_name_en, MAX(stop_name_si) AS stop_name_si
              FROM fare_stages
              WHERE is_active = 1
-             GROUP BY stop_name_en
-             ORDER BY stop_name_en ASC"
+             GROUP BY stop_name_en"
+        )->fetchAll();
+        foreach ($rows as $r) {
+            $en = trim((string)$r['stop_name_en']);
+            if ($en === '') continue;
+            $key = strtolower($en);
+            $map[$key] = ['stop_name_en' => $en, 'stop_name_si' => trim((string)($r['stop_name_si'] ?? ''))];
+        }
+
+        // Also include all route_stops so major route origins/destinations (e.g. Ihala Yakkure, Colombo) appear
+        try {
+            $rsRows = db()->query(
+                "SELECT stop_name_en, MAX(stop_name_si) AS stop_name_si
+                 FROM route_stops
+                 GROUP BY stop_name_en"
+            )->fetchAll();
+            foreach ($rsRows as $r) {
+                $en = trim((string)$r['stop_name_en']);
+                if ($en === '') continue;
+                $key = strtolower($en);
+                if (!isset($map[$key])) {
+                    $map[$key] = ['stop_name_en' => $en, 'stop_name_si' => trim((string)($r['stop_name_si'] ?? ''))];
+                } elseif ($map[$key]['stop_name_si'] === '' && !empty($r['stop_name_si'])) {
+                    $map[$key]['stop_name_si'] = trim((string)$r['stop_name_si']);
+                }
+            }
+        } catch (Throwable $e) {}
+
+        // Ensure friendly Kandy label exists alongside Mahanuwara
+        if (!isset($map['kandy']) && isset($map['mahanuwara'])) {
+            $map['kandy'] = ['stop_name_en' => 'Kandy', 'stop_name_si' => 'මහනුවර (Kandy)'];
+        }
+
+        // Popular hubs shown right at the top of dropdowns
+        $hubOrder = [
+            'kandy',
+            'mahanuwara',
+            'mahiyanganaya',
+            'dehiaththakandiya',
+            'dehiaththakandiya bus stand',
+            'siripura',
+            'nuwaragala',
+            'ihala yakkure',
+            'girandurukotte',
+            'girandurukotte bus stand',
+            'hasalaka',
+            'digana',
+            'sandunpura',
+            'new medagama',
+            'bathalayaya',
+            'colombo',
+            'dambulla',
+            'kurunegala',
+        ];
+        $hubs = [];
+        foreach ($hubOrder as $hk) {
+            if (isset($map[$hk])) {
+                $hubs[] = $map[$hk];
+                unset($map[$hk]);
+            }
+        }
+        $rest = array_values($map);
+        usort($rest, static fn($a, $b) => strcasecmp($a['stop_name_en'], $b['stop_name_en']));
+        return array_merge($hubs, $rest);
+    }
+
+    /**
+     * Find best matching fare_stage for a bus using exact, alias, and LIKE fallback.
+     */
+    private static function matchFareStageForBus(int $busId, string $query): ?array
+    {
+        $aliases = self::expandStopAliases($query, $busId);
+        $exact = db()->prepare(
+            'SELECT * FROM fare_stages WHERE bus_id = ? AND is_active = 1 AND LOWER(stop_name_en) = LOWER(?) ORDER BY stage_order ASC LIMIT 1'
         );
-        return $stmt->fetchAll();
+        foreach ($aliases as $al) {
+            $exact->execute([$busId, $al]);
+            if ($row = $exact->fetch()) {
+                return $row;
+            }
+        }
+        $like = db()->prepare(
+            'SELECT * FROM fare_stages WHERE bus_id = ? AND is_active = 1 AND LOWER(stop_name_en) LIKE LOWER(?) ORDER BY stage_order ASC LIMIT 1'
+        );
+        foreach ($aliases as $al) {
+            $like->execute([$busId, '%' . $al . '%']);
+            if ($row = $like->fetch()) {
+                return $row;
+            }
+        }
+        return null;
     }
 
     /**
@@ -168,21 +299,11 @@ class BusModel
 
         foreach ($buses as $bus) {
             $busId = (int)$bus['id'];
-            $fStmt = db()->prepare(
-                'SELECT * FROM fare_stages
-                 WHERE bus_id = ? AND is_active = 1
-                   AND (LOWER(stop_name_en) = LOWER(?) OR LOWER(stop_name_en) LIKE LOWER(?))
-                 ORDER BY stage_order ASC LIMIT 1'
-            );
-
-            $fStmt->execute([$busId, $fromStop, '%' . $fromStop . '%']);
-            $fromStage = $fStmt->fetch();
+            $fromStage = self::matchFareStageForBus($busId, $fromStop);
             if (!$fromStage) {
                 continue;
             }
-
-            $fStmt->execute([$busId, $toStop, '%' . $toStop . '%']);
-            $toStage = $fStmt->fetch();
+            $toStage = self::matchFareStageForBus($busId, $toStop);
             if (!$toStage || (int)$fromStage['id'] === (int)$toStage['id']) {
                 continue;
             }

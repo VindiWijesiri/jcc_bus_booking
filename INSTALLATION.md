@@ -5,21 +5,18 @@
 - PHP **8.2+** with extensions: `pdo`, `pdo_mysql`, `mbstring`, `fileinfo`, `json`, `openssl`
 - MySQL **5.7+ / 8.0+** or MariaDB **10.4+**
 - Apache with `mod_rewrite` and `mod_headers` (XAMPP, Bluehost, cPanel shared hosting)
-
 ---
 
 ### 1. Local Setup (XAMPP)
 1. Ensure the project folder is inside `htdocs`:
-   ```
-   D:\Chandila\XAMP\htdocs\jcc_bus_booking
+   ```   D:\Chandila\XAMP\htdocs\jcc_bus_booking
    ```
 2. Open **XAMPP Control Panel** and start **Apache** and **MySQL**.
 3. Open **phpMyAdmin**: `http://localhost/phpmyadmin`
 4. Click **Import** → choose:
+   ```   database/jcc_enterprise_db.sql
    ```
-   database/jcc_enterprise_db.sql
-   ```
-   Click **Go**. This creates the database `jcc_enterprise_db` with all tables, foreign keys, indexes, all 4 buses, independent routes/stops, exact schedules, English + Sinhala fare stages, 12 divisions, 13 FAQ categories, and clearly labelled demo records.
+      Click **Go**. This creates the database `jcc_enterprise_db` with all tables, foreign keys, indexes, all 4 buses, independent routes/stops, exact schedules, English + Sinhala fare stages, 12 divisions, 13 FAQ categories, and clearly labelled demo records.
 5. Check database credentials in `config/database.php`:
    - Default XAMPP: `DB_HOST = 127.0.0.1`, `DB_USER = root`, `DB_PASS = ''`, `DB_NAME = jcc_enterprise_db`
 6. Open the website:
@@ -30,7 +27,6 @@
 ### Default Super Admin Login
 - **Email:** `admin@jcc.lk`
 - **Password:** `Admin@JCC2026` *(change immediately after first login!)*
-
 ---
 
 ### 2. Optional Composer Packages (PDF, Excel XLSX, SMTP)

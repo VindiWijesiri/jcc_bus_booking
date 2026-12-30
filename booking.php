@@ -179,7 +179,7 @@ require __DIR__ . '/includes/header.php';
                         <div class="seat-map-wrapper">
                             <div class="seat-driver-bar">
                                 <span><i class="fa-solid fa-door-open me-1"></i>Entry</span>
-                                <span><i class="fa-solid fa-dharmachakra me-1"></i>Driver</span>
+                                <span class="seat-driver-mark">Driver <span class="seat-wheel" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="currentColor" mask="url(#jccWheel)"/><mask id="jccWheel"><rect width="64" height="64" fill="#fff"/><circle cx="32" cy="32" r="15" fill="#000"/><rect x="28.5" y="6" width="7" height="24" rx="3.5" fill="#fff"/><path d="M32 30 L12 46 L18 52 L32 39 Z" fill="#fff"/><path d="M32 30 L52 46 L46 52 L32 39 Z" fill="#fff"/><circle cx="32" cy="32" r="5.5" fill="#fff"/></mask></svg></span></span>
                             </div>
                             <?php foreach ($rows as $rowNo => $rowSeats):
                                 $isBackRow = count($rowSeats) >= 5 && $rowNo === max(array_keys($rows));

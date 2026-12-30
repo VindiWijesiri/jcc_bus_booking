@@ -10,6 +10,105 @@ $stages = $selectedBus ? BusModel::fareStages((int)$selectedBus['id']) : [];
 require __DIR__ . '/includes/header.php';
 ?>
 <link href="<?= e(url('assets/css/about.css?v=9')) ?>" rel="stylesheet">
+<style>
+.fare-stage-pill { display: inline-block; min-width: 28px; text-align: center; }
+@media (max-width: 767.98px) {
+    .jcc-tbl-toolbar {
+        flex-wrap: nowrap !important;
+        gap: 0.5rem !important;
+        padding: 0.65rem 0.75rem !important;
+    }
+    .jcc-tbl-search { flex: 1 1 auto; min-width: 0; }
+    #fareStagesTable thead { display: none; }
+    #fareStagesTable,
+    #fareStagesTable tbody {
+        display: block;
+        width: 100%;
+    }
+    #fareStagesTable tbody tr {
+        display: grid;
+        grid-template-columns: 38px minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            "stage en amt"
+            "stage si amt";
+        column-gap: 0.65rem;
+        row-gap: 0.12rem;
+        align-items: center;
+        padding: 0.72rem 0.85rem;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    #fareStagesTable tbody tr td {
+        border: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+    #fareStagesTable tbody td.fare-col-stage {
+        grid-area: stage;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .fare-stage-pill {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: #0B1F3A;
+        color: #F5C542;
+        font-size: 0.8rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #fareStagesTable tbody td.fare-col-en {
+        grid-area: en;
+        font-size: 0.9rem;
+        line-height: 1.25;
+        color: #0B1F3A;
+        overflow-wrap: anywhere;
+    }
+    #fareStagesTable tbody td.fare-col-si {
+        grid-area: si;
+        font-size: 0.78rem;
+        line-height: 1.25;
+        color: #64748B;
+        overflow-wrap: anywhere;
+    }
+    #fareStagesTable tbody td.fare-col-amt {
+        grid-area: amt;
+        font-size: 0.94rem;
+        font-weight: 800;
+        white-space: nowrap;
+        text-align: right;
+        color: #1D4ED8 !important;
+        padding-left: 0.4rem !important;
+    }
+    .fare-lkr-mob {
+        font-size: 0.68rem;
+        font-weight: 700;
+        opacity: 0.78;
+    }
+    #fareTableCard {
+        margin-bottom: 4.5rem;
+    }
+    .jcc-tbl-pager {
+        flex-direction: column;
+        gap: 0.5rem;
+        text-align: center;
+        padding: 0.75rem !important;
+    }
+    .jcc-pager-btns {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    html[data-theme="dark"] #fareStagesTable tbody tr { border-bottom-color: #1F2937 !important; }
+    html[data-theme="dark"] .fare-stage-pill { background: #1D4ED8 !important; color: #FFFFFF !important; }
+    html[data-theme="dark"] #fareStagesTable tbody td.fare-col-en { color: #F8FAFC !important; }
+    html[data-theme="dark"] #fareStagesTable tbody td.fare-col-si { color: #94A3B8 !important; }
+    html[data-theme="dark"] #fareStagesTable tbody td.fare-col-amt { color: #F5C542 !important; }
+}
+</style>
 
 <!-- FULL-BLEED CUSTOM BANNER HERO -->
 <section class="jcc-about-hero">
@@ -148,10 +247,12 @@ require __DIR__ . '/includes/header.php';
                             <tbody id="fareTableBody">
                                 <?php foreach ($stages as $st): ?>
                                     <tr data-search="<?= e(strtolower($st['stage_order'] . ' ' . $st['stop_name_en'] . ' ' . ($st['stop_name_si'] ?? ''))) ?>">
-                                        <td class="fw-bold"><?= (int)$st['stage_order'] ?></td>
-                                        <td class="fw-semibold"><?= e($st['stop_name_en']) ?></td>
-                                        <td><?= e($st['stop_name_si'] ?? '—') ?></td>
-                                        <td class="text-end tabular-nums fw-bold text-primary"><?= e(format_money($st['fare_amount'])) ?></td>
+                                        <td class="fw-bold fare-col-stage"><span class="fare-stage-pill"><?= (int)$st['stage_order'] ?></span></td>
+                                        <td class="fw-semibold fare-col-en"><?= e($st['stop_name_en']) ?></td>
+                                        <td class="fare-col-si"><?= e($st['stop_name_si'] ?? '—') ?></td>
+                                        <td class="text-end tabular-nums fw-bold text-primary fare-col-amt">
+                                            <span class="fare-lkr-mob d-md-none">LKR </span><?= e(format_money($st['fare_amount'])) ?>
+                                        </td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>

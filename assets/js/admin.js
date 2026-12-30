@@ -262,10 +262,68 @@
     function initAdminTables() {
         document.querySelectorAll('.erp-content table').forEach(enhanceAdminTable);
     }
+
+    // Collapsible Sidebar Groups + Quick Menu Search
+    function initCollapsibleSidebar() {
+        const sections = document.querySelectorAll('#erpSidebarNav .erp-nav-section');
+        if (!sections.length) return;
+        let collapsed = {};
+        try {
+            collapsed = JSON.parse(localStorage.getItem('jcc_erp_sb_collapsed') || '{}') || {};
+        } catch (e) { collapsed = {}; }
+
+        sections.forEach(function (sec) {
+            const key = sec.dataset.group || '';
+            const hasActive = !!sec.querySelector('.erp-nav-link.active');
+            // Always auto-expand the section containing the current active page
+            if (collapsed[key] && !hasActive) {
+                sec.classList.add('is-collapsed');
+            }
+            const btn = sec.querySelector('.erp-nav-toggle');
+            if (btn) {
+                btn.addEventListener('click', function () {
+                    sec.classList.toggle('is-collapsed');
+                    collapsed[key] = sec.classList.contains('is-collapsed');
+                    try { localStorage.setItem('jcc_erp_sb_collapsed', JSON.stringify(collapsed)); } catch (e) {}
+                });
+            }
+        });
+
+        const searchInput = document.getElementById('erpMenuSearch');
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                const q = this.value.trim().toLowerCase();
+                sections.forEach(function (sec) {
+                    const links = sec.querySelectorAll('.erp-nav-link');
+                    if (q === '') {
+                        sec.style.display = '';
+                        links.forEach(a => { a.style.display = ''; });
+                        const key = sec.dataset.group || '';
+                        const hasActive = !!sec.querySelector('.erp-nav-link.active');
+                        sec.classList.toggle('is-collapsed', !!(collapsed[key] && !hasActive));
+                        return;
+                    }
+                    let hits = 0;
+                    links.forEach(function (a) {
+                        const match = (a.textContent || '').toLowerCase().includes(q);
+                        a.style.display = match ? '' : 'none';
+                        if (match) hits++;
+                    });
+                    sec.style.display = hits > 0 ? '' : 'none';
+                    if (hits > 0) sec.classList.remove('is-collapsed');
+                });
+            });
+        }
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initAdminTables);
+        document.addEventListener('DOMContentLoaded', function () {
+            initAdminTables();
+            initCollapsibleSidebar();
+        });
     } else {
         initAdminTables();
+        initCollapsibleSidebar();
     }
 
     // Reusable drag-and-drop vertical reorder helper

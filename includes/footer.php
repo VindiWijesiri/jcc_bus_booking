@@ -24,6 +24,7 @@ $fEmail = get_setting('company_email', COMPANY_EMAIL);
                     <h6>Corporate</h6>
                     <a href="<?= e(url('index.php')) ?>">Home</a>
                     <a href="<?= e(url('about.php')) ?>">About Us</a>
+                    <a href="<?= e(url('team.php')) ?>">Our Team</a>
                     <a href="<?= e(url('divisions.php')) ?>">Business Divisions</a>
                     <a href="<?= e(url('contact.php')) ?>">Contact Us</a>
                     <a href="<?= e(url('faq.php')) ?>">FAQ</a>
@@ -39,6 +40,7 @@ $fEmail = get_setting('company_email', COMPANY_EMAIL);
                     <a href="<?= e(url('fleet.php')) ?>">Our Fleet</a>
                     <a href="<?= e(url('track.php')) ?>">Live Bus Tracking</a>
                     <a href="<?= e(url('special-hire.php')) ?>">Special Bus Hire</a>
+                    <a href="<?= e(url('hire-car-van.php')) ?>">Car / Van Hire</a>
                 </div>
                 <div>
                     <h6>Policies &amp; Portal</h6>
@@ -62,6 +64,12 @@ if (str_starts_with($waDigits, '0')) {
     $waDigits = '94' . substr($waDigits, 1);
 }
 ?>
+<?php if ($waDigits !== ''): ?>
+<a class="jcc-wa-cat no-print" href="https://wa.me/c/<?= e($waDigits) ?>" target="_blank" rel="noopener">
+    <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+    <span>View WhatsApp Catalogue</span>
+</a>
+<?php endif; ?>
 <div class="jcc-float no-print">
     <button type="button" class="jcc-to-top" data-to-top aria-label="Back to top">
         <i class="fa-solid fa-arrow-up"></i>

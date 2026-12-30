@@ -15,10 +15,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && has_permission('buses.manage')) {
 }
 
 $buses = BusModel::allBuses(false);
-$drivers = db()->query("SELECT id, full_name, phone, licence_expiry FROM staff WHERE staff_type='driver' ORDER BY full_name")->fetchAll();
-$conductors = db()->query("SELECT id, full_name, phone, licence_expiry FROM staff WHERE staff_type='conductor' ORDER BY full_name")->fetchAll();
+$drivers = db()->query("SELECT id, full_name, phone, ntc_number, licence_expiry FROM staff WHERE staff_type='driver' ORDER BY full_name")->fetchAll();
+$conductors = db()->query("SELECT id, full_name, phone, ntc_number, conductor_licence_expiry, licence_expiry FROM staff WHERE staff_type='conductor' ORDER BY full_name")->fetchAll();
 require dirname(__DIR__) . '/includes/header.php';
 ?>
+<div class="d-flex justify-content-end mb-3">
+    <a href="<?= e(url('admin/employees/index.php')) ?>" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-id-card me-1"></i>Manage Staff Photos, NTC, EPF/ETF &amp; Licences</a>
+</div>
 <div class="erp-panel mb-4">
     <div class="erp-panel-header"><h6>Default Bus Crew Assignments</h6></div>
     <div class="table-responsive">

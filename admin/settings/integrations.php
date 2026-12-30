@@ -43,6 +43,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('admin/settings/integrations.php?tab=sms');
         }
 
+        if ($action === 'save_email') {
+            set_setting('admin_email_notifications', isset($_POST['admin_email_notifications']) ? '1' : '0', 'email');
+            set_setting('day_end_email_enabled', isset($_POST['day_end_email_enabled']) ? '1' : '0', 'email');
+            $emails = trim((string)($_POST['admin_notify_emails'] ?? MailController::DEFAULT_ADMIN_EMAILS));
+            set_setting('admin_notify_emails', $emails !== '' ? $emails : MailController::DEFAULT_ADMIN_EMAILS, 'email');
+            set_setting('smtp_from_email', trim((string)($_POST['smtp_from_email'] ?? 'info@jcc.lk')) ?: 'info@jcc.lk', 'email');
+            set_setting('smtp_host', trim((string)($_POST['smtp_host'] ?? '')), 'email');
+            set_setting('smtp_port', trim((string)($_POST['smtp_port'] ?? '587')), 'email');
+            set_setting('smtp_username', trim((string)($_POST['smtp_username'] ?? '')), 'email');
+            set_setting('smtp_encryption', trim((string)($_POST['smtp_encryption'] ?? 'tls')), 'email');
+            if (!empty($_POST['smtp_password'])) {
+                set_setting('smtp_password', (string)$_POST['smtp_password'], 'email');
+            }
+            if (get_setting('day_end_cron_token', '') === '') {
+                set_setting('day_end_cron_token', bin2hex(random_bytes(16)), 'email');
+            }
+            audit_log('update_email_dayend_config', 'settings', null, null, ['emails' => $emails]);
+            set_flash('success', 'Admin notification & Day-End PDF email settings saved.');
+            redirect('admin/settings/integrations.php?tab=email');
+        }
+
+        if ($action === 'test_email') {
+            $res = MailController::sendToAdmins(
+                'JCC.LK Test Notification Email',
+                '<h3>JCC.LK Email Notifications Active</h3><p>This is a test confirmation that notifications and Day-End PDF reports are configured to deliver from <strong>info@jcc.lk</strong> to: <strong>' . e(implode(', ', MailController::getAdminRecipients())) . '</strong>.</p>'
+            );
+            $summary = [];
+            foreach ($res as $addr => $ok) $summary[] = "$addr: " . ($ok ? 'SENT' : 'FAILED');
+            set_flash(in_array(true, $res, true) ? 'success' : 'warning', 'Test email result — ' . implode(' | ', $summary));
+            redirect('admin/settings/integrations.php?tab=email');
+        }
+
+        if ($action === 'send_day_end_now') {
+            $d = trim((string)($_POST['report_date'] ?? date('Y-m-d')));
+            $res = DayEndReportService::sendDayEndEmail($d, true);
+            $summary = [];
+            foreach ($res['results'] ?? [] as $addr => $ok) $summary[] = "$addr: " . ($ok ? 'SENT' : 'FAILED');
+            set_flash(!empty($res['ok']) ? 'success' : 'warning', "Day-End report ($d, {$res['attachment']}) — " . implode(' | ', $summary));
+            redirect('admin/settings/integrations.php?tab=email');
+        }
+
         if ($action === 'test_sms') {
             $phone = trim((string)($_POST['test_phone'] ?? ''));
             $msg = trim((string)($_POST['test_message'] ?? 'Test SMS from JCC Express via Text.lk API v3.'));
@@ -73,6 +114,7 @@ require dirname(__DIR__) . '/includes/header.php';
 <ul class="nav nav-tabs mb-4">
     <li class="nav-item"><a class="nav-link <?= $tab==='directpay'?'active fw-bold':'' ?>" href="?tab=directpay"><i class="fa-solid fa-credit-card me-1 text-primary"></i>DirectPay Card Payments</a></li>
     <li class="nav-item"><a class="nav-link <?= $tab==='sms'?'active fw-bold':'' ?>" href="?tab=sms"><i class="fa-solid fa-comment-sms me-1 text-success"></i>Text.lk SMS Gateway</a></li>
+    <li class="nav-item"><a class="nav-link <?= $tab==='email'?'active fw-bold':'' ?>" href="?tab=email"><i class="fa-solid fa-envelope-open-text me-1 text-warning"></i>Email &amp; Day-End PDF</a></li>
 </ul>
 
 <?php if ($tab === 'directpay'): ?>
@@ -161,7 +203,7 @@ require dirname(__DIR__) . '/includes/header.php';
     </div>
 </div>
 
-<?php else: ?>
+<?php elseif ($tab === 'sms'): ?>
 <div class="row g-4">
     <div class="col-lg-7">
         <form method="post" class="erp-panel mb-4">
@@ -233,6 +275,108 @@ require dirname(__DIR__) . '/includes/header.php';
                         <?php if (!$smsLogs): ?><tr><td colspan="4" class="text-center py-4 text-muted small">No SMS logs yet.</td></tr><?php endif; ?>
                     </tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+</div>
+<?php elseif ($tab === 'email'):
+    $notifyOn = get_setting('admin_email_notifications', '1') === '1';
+    $dayEndOn = get_setting('day_end_email_enabled', '1') === '1';
+    $adminEmailsVal = get_setting('admin_notify_emails', MailController::DEFAULT_ADMIN_EMAILS);
+    $cronToken = get_setting('day_end_cron_token', '');
+    if ($cronToken === '') {
+        $cronToken = bin2hex(random_bytes(16));
+        set_setting('day_end_cron_token', $cronToken, 'email');
+    }
+    $smtpHasPass = trim(get_setting('smtp_password', '')) !== '';
+?>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form method="post" class="erp-panel">
+            <?= csrf_field() ?><input type="hidden" name="action" value="save_email">
+            <div class="erp-panel-header">
+                <h6><i class="fa-solid fa-envelope text-primary me-2"></i>Admin Email Notifications &amp; Day-End PDF</h6>
+                <span class="badge bg-<?= $notifyOn ? 'success' : 'secondary' ?>"><?= $notifyOn ? 'AUTO ACTIVE' : 'PAUSED' ?></span>
+            </div>
+            <div class="erp-panel-body row g-3">
+                <div class="col-12">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" name="admin_email_notifications" id="chkNotifyMail" <?= $notifyOn ? 'checked' : '' ?>>
+                        <label class="form-check-label fw-semibold" for="chkNotifyMail">Auto-email ALL admin notifications (bookings, enquiries, maintenance, alerts)</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="day_end_email_enabled" id="chkDayEndMail" <?= $dayEndOn ? 'checked' : '' ?>>
+                        <label class="form-check-label fw-semibold" for="chkDayEndMail">Auto-send nightly Day-End Executive Report PDF via Cron</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Recipient Admin Emails (comma-separated)</label>
+                    <input type="text" name="admin_notify_emails" class="form-control fw-semibold" value="<?= e($adminEmailsVal) ?>" required>
+                    <div class="form-text">Default: <code>info@jcc.lk, jayathissapvt@gmail.com</code></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">Sender Email (From)</label>
+                    <input type="email" name="smtp_from_email" class="form-control" value="<?= e(get_setting('smtp_from_email', 'info@jcc.lk')) ?>" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">SMTP Host (Optional — leave blank for cPanel mail())</label>
+                    <input type="text" name="smtp_host" class="form-control" value="<?= e(get_setting('smtp_host', '')) ?>" placeholder="e.g. mail.jcc.lk">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">SMTP Port</label>
+                    <input type="number" name="smtp_port" class="form-control" value="<?= e(get_setting('smtp_port', '587')) ?>">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Encryption</label>
+                    <select name="smtp_encryption" class="form-select">
+                        <option value="tls" <?= get_setting('smtp_encryption','tls')==='tls'?'selected':'' ?>>TLS</option>
+                        <option value="ssl" <?= get_setting('smtp_encryption','tls')==='ssl'?'selected':'' ?>>SSL</option>
+                        <option value="none" <?= get_setting('smtp_encryption','tls')==='none'?'selected':'' ?>>None</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">SMTP Username</label>
+                    <input type="text" name="smtp_username" class="form-control" value="<?= e(get_setting('smtp_username', '')) ?>" placeholder="info@jcc.lk">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">SMTP Password <?= $smtpHasPass ? '<span class="text-success">(Saved)</span>' : '' ?></label>
+                    <input type="password" name="smtp_password" class="form-control" placeholder="<?= $smtpHasPass ? 'Leave blank to keep existing password' : 'Enter SMTP password if using PHPMailer' ?>">
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-primary fw-bold px-4">Save Email &amp; Day-End Settings</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="erp-panel mb-4 border-primary">
+            <div class="erp-panel-header bg-primary-subtle"><h6><i class="fa-solid fa-file-pdf text-danger me-1"></i>Day-End Report Actions</h6></div>
+            <div class="erp-panel-body">
+                <form method="post" class="d-grid gap-2 mb-3">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="send_day_end_now">
+                    <label class="form-label small fw-semibold mb-0">Select Date</label>
+                    <input type="date" name="report_date" class="form-control form-control-sm" value="<?= date('Y-m-d') ?>">
+                    <button type="submit" class="btn btn-primary btn-sm fw-bold"><i class="fa-solid fa-paper-plane me-1"></i>Send Day-End Report Email Now</button>
+                </form>
+                <div class="d-flex gap-2">
+                    <a href="<?= e(url('admin/reports/day-end-pdf.php?date=' . date('Y-m-d'))) ?>" target="_blank" class="btn btn-outline-danger btn-sm flex-grow-1 fw-semibold"><i class="fa-solid fa-file-pdf me-1"></i>Preview Today's PDF</a>
+                    <form method="post" class="flex-grow-1 m-0">
+                        <?= csrf_field() ?><input type="hidden" name="action" value="test_email">
+                        <button type="submit" class="btn btn-outline-success btn-sm w-100 fw-semibold"><i class="fa-solid fa-envelope-circle-check me-1"></i>Send Test Email</button>
+                    </form>
+                </div>
+                <div class="small text-muted mt-3">Last auto-sent date: <strong><?= e(get_setting('day_end_last_sent_date', 'Never')) ?></strong></div>
+            </div>
+        </div>
+
+        <div class="erp-panel">
+            <div class="erp-panel-header"><h6><i class="fa-solid fa-clock me-1 text-warning"></i>cPanel Nightly Cron Setup (23:55)</h6></div>
+            <div class="erp-panel-body small">
+                <p class="text-muted mb-2">Add this command once in <strong>cPanel &rarr; Cron Jobs</strong> to auto-send the Day-End PDF every night at 11:55 PM:</p>
+                <pre class="bg-dark text-warning p-2 rounded mb-2" style="font-size:.74rem;white-space:pre-wrap">55 23 * * * /usr/local/bin/php /home/azharbio/jcc.lk/cron/day-end-report.php</pre>
+                <p class="text-muted mb-1">Or trigger via secured URL:</p>
+                <pre class="bg-light text-dark border p-2 rounded mb-0" style="font-size:.72rem;white-space:pre-wrap">https://www.jcc.lk/cron/day-end-report.php?token=<?= e($cronToken) ?></pre>
             </div>
         </div>
     </div>

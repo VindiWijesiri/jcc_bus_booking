@@ -177,6 +177,9 @@ require __DIR__ . '/includes/header.php';
                                 <div class="small text-warning fw-semibold"><?= e($bus['registration_no']) ?></div>
                             </div>
                         </div>
+                        <div class="px-3 pt-3">
+                            <?php $stickerCompact = true; require __DIR__ . '/includes/route_sticker.php'; ?>
+                        </div>
                         <div class="p-4 flex-grow-1 d-flex flex-column">
                             <div class="jcc-exp-spec-grid mb-3">
                                 <div class="jcc-exp-spec-item">

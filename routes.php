@@ -14,7 +14,7 @@ $allScheds = BusModel::busSchedules(null, true);
 
 require __DIR__ . '/includes/header.php';
 ?>
-<link href="<?= e(url('assets/css/about.css?v=8')) ?>" rel="stylesheet">
+<link href="<?= e(url('assets/css/about.css?v=time1')) ?>" rel="stylesheet">
 
 <!-- FULL-BLEED CUSTOM BANNER HERO -->
 <section class="jcc-about-hero">
@@ -92,6 +92,9 @@ require __DIR__ . '/includes/header.php';
                     </div>
 
                     <div class="p-4">
+                        <div class="mb-4" style="max-width:640px">
+                            <?php $stickerCompact = false; require __DIR__ . '/includes/route_sticker.php'; ?>
+                        </div>
                         <?php if ($schedules): ?>
                             <div class="row g-4 mb-4">
                                 <?php foreach ($schedules as $sch): ?>
@@ -108,7 +111,7 @@ require __DIR__ . '/includes/header.php';
                                                         <?php foreach ($sch['stop_times'] as $st): ?>
                                                             <tr>
                                                                 <td class="fw-semibold"><?= e($st['stop_name']) ?></td>
-                                                                <td class="text-end tabular-nums fw-bold text-primary"><?= e(format_time($st['stop_time'])) ?></td>
+                                                                <td class="text-end tabular-nums fw-bold text-primary jcc-time-cell"><?= e(format_time($st['stop_time'])) ?></td>
                                                                 <td class="small text-muted"><?= e($st['time_note'] ?? '') ?></td>
                                                             </tr>
                                                         <?php endforeach; ?>

@@ -308,8 +308,8 @@ require __DIR__ . '/includes/header.php';
                         </div>
                     </div>
                     <div class="jcc-dossier-actions">
+                        <a href="<?= e(url('team.php')) ?>" class="btn btn-jcc-navy btn-sm flex-grow-1 fw-bold"><i class="fa-solid fa-people-group me-1"></i>Our Team</a>
                         <a href="<?= e(url('contact.php')) ?>" class="btn btn-jcc-gold btn-sm flex-grow-1 fw-bold">Contact Us</a>
-                        <a href="<?= e(url('special-hire.php')) ?>" class="btn btn-outline-secondary btn-sm flex-grow-1 fw-semibold">Special Bus Hire</a>
                     </div>
                 </div>
             </div>

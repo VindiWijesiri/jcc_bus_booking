@@ -15,6 +15,7 @@ $expItems = [
     ['fleet.php',        'Our Fleet',           'fa-solid fa-bus-simple'],
     ['track.php',        'Live Track',          'fa-solid fa-location-crosshairs'],
     ['special-hire.php', 'Special Hire',        'fa-solid fa-van-shuttle'],
+    ['hire-car-van.php', 'Car / Van Hire',      'fa-solid fa-car-side'],
 ];
 $activeLabel = 'Express Menu';
 foreach ($expItems as $it) {

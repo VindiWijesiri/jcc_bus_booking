@@ -1,173 +1,214 @@
 <?php
 require_once dirname(__DIR__, 2) . '/includes/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/loan_service.php';
 require_permission('finance.view');
 
 $pageTitle = 'Loans & Installments';
+$canManage = has_permission('finance.manage');
+loan_ensure_schema();
 $buses = BusModel::allBuses(false);
+$accounts = db()->query('SELECT id, bank_name, account_name, account_number FROM bank_accounts WHERE is_active = 1 ORDER BY bank_name, account_name')->fetchAll();
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && has_permission('finance.manage')) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
     require_csrf();
     $action = $_POST['action'] ?? '';
     try {
         if ($action === 'add_loan') {
-            $principal = parse_money($_POST['principal_amount'] ?? 0);
-            $installment = parse_money($_POST['installment_amount'] ?? 0);
-            $rem = parse_money($_POST['remaining_principal'] ?? $principal);
-            if ($principal <= 0) throw new RuntimeException('Principal must be positive.');
-            $code = generate_ref('LN');
-            db()->prepare(
-                'INSERT INTO loans (loan_code, lender, purpose, bus_id, principal_amount, interest_rate, start_date, installment_amount, payment_frequency, next_due_date, remaining_principal, notes, is_demo)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0)'
-            )->execute([
-                $code, trim($_POST['lender'] ?? ''), trim($_POST['purpose'] ?? ''), !empty($_POST['bus_id'])?(int)$_POST['bus_id']:null,
-                $principal, (float)($_POST['interest_rate'] ?? 0), trim($_POST['start_date'] ?? date('Y-m-d')),
-                $installment, $_POST['payment_frequency'] ?? 'monthly', trim($_POST['next_due_date'] ?? '') ?: null, $rem, trim($_POST['notes'] ?? '') ?: null
-            ]);
-            audit_log('create_loan', 'loans', db()->lastInsertId(), null, ['code' => $code, 'principal' => $principal]);
-            set_flash('success', "Loan $code recorded.");
-            redirect('admin/finance/loans.php');
+            $id = loan_save($_POST);
+            set_flash('success', 'Loan recorded. Installment figures were calculated from the interest method.');
+            redirect('admin/finance/loan.php?id=' . $id);
         }
         if ($action === 'pay_installment') {
-            $loanId = (int)($_POST['loan_id'] ?? 0);
-            $principalPortion = parse_money($_POST['principal_portion'] ?? 0);
-            $interestPortion = parse_money($_POST['interest_portion'] ?? 0);
-            $totalPaid = round($principalPortion + $interestPortion, 2);
-            if ($totalPaid <= 0) throw new RuntimeException('Installment total must be positive.');
-            $date = trim($_POST['payment_date'] ?? date('Y-m-d'));
-            $method = in_array($_POST['payment_method'] ?? 'bank', ['cash','bank','cheque'], true) ? $_POST['payment_method'] : 'bank';
-
-            $pdo = db();
-            $pdo->beginTransaction();
-            $lStmt = $pdo->prepare('SELECT * FROM loans WHERE id = ? FOR UPDATE');
-            $lStmt->execute([$loanId]);
-            $loan = $lStmt->fetch();
-            if (!$loan) throw new RuntimeException('Loan not found.');
-
-            $pdo->prepare('INSERT INTO loan_installments (loan_id, payment_date, total_paid, principal_portion, interest_portion, payment_method, reference, created_by) VALUES (?,?,?,?,?,?,?,?)')
-                ->execute([$loanId, $date, $totalPaid, $principalPortion, $interestPortion, $method, trim($_POST['reference'] ?? '') ?: null, current_user()['id']]);
-            $instId = (int)$pdo->lastInsertId();
-
-            $newRem = max(0, round((float)$loan['remaining_principal'] - $principalPortion, 2));
-            $newSt = $newRem <= 0 ? 'settled' : 'active';
-            $pdo->prepare('UPDATE loans SET remaining_principal=?, status=? WHERE id=?')->execute([$newRem, $newSt, $loanId]);
-
-            // Interest portion recorded separately as Loan Interest expense (NOT principal repayment!)
-            if ($interestPortion > 0) {
-                $intCatId = (int)$pdo->query("SELECT id FROM expense_categories WHERE slug='loan-interest' LIMIT 1")->fetchColumn() ?: 9;
-                $pdo->prepare('INSERT INTO expenses (expense_ref, expense_date, category_id, bus_id, description, amount, payment_method, status, created_by) VALUES (?,?,?,?,?,?,?,?,?)')
-                    ->execute([generate_ref('INT'), $date, $intCatId, $loan['bus_id'], "Loan Interest – {$loan['loan_code']}", $interestPortion, $method, 'approved', current_user()['id']]);
-            }
-            if ($method === 'cash') {
-                FinanceModel::recordCashTx('cash_expense', 'out', $totalPaid, $date, "Loan installment {$loan['loan_code']} (Principal: $principalPortion, Interest: $interestPortion)", $loan['bus_id'] ? (int)$loan['bus_id'] : null, 'loan_installments', $instId);
-            }
-            $pdo->commit();
-            audit_log('pay_loan_installment', 'loans', $loanId, null, ['principal' => $principalPortion, 'interest' => $interestPortion]);
-            set_flash('success', 'Installment recorded with principal & interest cleanly separated.');
-            redirect('admin/finance/loans.php');
+            loan_record_payment($_POST);
+            set_flash('success', 'Installment saved. The balance, remaining count, and ledger were updated.');
+            $back = (int)($_POST['loan_id'] ?? 0);
+            redirect($back ? 'admin/finance/loan.php?id=' . $back : 'admin/finance/loans.php');
         }
     } catch (Throwable $e) {
-        if (db()->inTransaction()) db()->rollBack();
+        if (db()->inTransaction()) {
+            db()->rollBack();
+        }
         set_flash('danger', $e->getMessage());
     }
 }
 
-$loans = db()->query('SELECT l.*, b.bus_code FROM loans l LEFT JOIN buses b ON b.id = l.bus_id ORDER BY l.status ASC, l.next_due_date ASC')->fetchAll();
-$outstandingTotal = (float)db()->query("SELECT COALESCE(SUM(remaining_principal),0) FROM loans WHERE status IN ('active','overdue')")->fetchColumn();
-$history = db()->query('SELECT li.*, l.loan_code, l.lender FROM loan_installments li INNER JOIN loans l ON l.id = li.loan_id ORDER BY li.payment_date DESC, li.id DESC LIMIT 30')->fetchAll();
+loan_refresh_statuses();
+$raw = db()->query(
+    'SELECT l.*, b.bus_code, ba.bank_name, ba.account_name
+     FROM loans l
+     LEFT JOIN buses b ON b.id = l.bus_id
+     LEFT JOIN bank_accounts ba ON ba.id = l.bank_account_id
+     ORDER BY FIELD(l.status, "overdue", "active", "settled", "defaulted"), l.next_due_date ASC, l.id DESC'
+)->fetchAll();
+$loans = [];
+foreach ($raw as $loan) {
+    $loan['figures'] = loan_figures($loan, loan_payments((int)$loan['id']));
+    $loans[] = $loan;
+}
+$summary = loan_summary($loans);
 
 require dirname(__DIR__) . '/includes/header.php';
+$money = static fn($n) => 'LKR ' . format_money($n);
 ?>
-<div class="row g-3 mb-4">
-    <div class="col-md-6"><div class="kpi-card accent-red"><div class="kpi-label">Total Outstanding Loan Principal</div><div class="kpi-value">LKR <?= e(format_money($outstandingTotal)) ?></div></div></div>
-    <div class="col-md-6 d-flex align-items-center justify-content-md-end">
-        <?php if (has_permission('finance.manage')): ?>
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loanModal"><i class="fa-solid fa-plus me-1"></i>Record New Loan</button>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h5 class="mb-0 fw-bold">Loan Management</h5>
+        <div class="small text-muted">Interest, installments, and balances update from the payment history.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('admin/finance/loan-export.php?format=csv')) ?>">CSV</a>
+        <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('admin/finance/loan-export.php?format=pdf')) ?>" target="_blank">PDF</a>
+        <?php if ($canManage): ?>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#loanModal"><i class="fa-solid fa-plus me-1"></i>New loan</button>
         <?php endif; ?>
     </div>
 </div>
 
+<div class="row g-2 mb-4">
+    <?php
+    $cards = [
+        ['Active loans', $summary['active'], false],
+        ['Original amount', $money($summary['principal']), false],
+        ['Total interest', $money($summary['interest']), false],
+        ['Total repayment', $money($summary['repayment']), false],
+        ['Installments paid', $summary['paid_count'], false],
+        ['Installments left', $summary['remaining_count'], false],
+        ['Amount paid', $money($summary['amount_paid']), false],
+        ['Outstanding', $money($summary['outstanding']), true],
+        ['Monthly commitment', $money($summary['monthly_commit']), false],
+        ['Due within 10 days', $summary['upcoming'], false],
+        ['Overdue', $summary['overdue'], true],
+        ['Fully settled', $summary['settled'], false],
+    ];
+    foreach ($cards as [$label, $value, $alert]): ?>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="kpi-card <?= $alert ? 'accent-red' : 'accent-gold' ?> h-100">
+                <div class="kpi-label"><?= e($label) ?></div>
+                <div class="kpi-value fs-6"><?= e((string)$value) ?></div>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</div>
+
 <div class="erp-panel mb-4">
-    <div class="erp-panel-header"><h6>Active &amp; Historical Loans</h6></div>
+    <div class="erp-panel-header"><h6>Loan accounts</h6></div>
     <div class="table-responsive">
         <table class="table table-erp table-hover mb-0">
-            <thead><tr><th>Loan / Lender</th><th>Purpose</th><th class="text-end">Principal</th><th>Rate</th><th class="text-end">Remaining</th><th>Next Due</th><th>Status</th><th>Action</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Reference / provider</th>
+                    <th>From account</th>
+                    <th class="text-end">Loan</th>
+                    <th class="text-end">Installment</th>
+                    <th class="text-end">Paid</th>
+                    <th class="text-end">Outstanding</th>
+                    <th>Next due</th>
+                    <th>Left</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
             <tbody>
-                <?php foreach ($loans as $l): ?>
+                <?php foreach ($loans as $l): $f = $l['figures']; ?>
                     <tr>
-                        <td><div class="fw-bold"><?= e($l['loan_code']) ?> <?php if ($l['is_demo']): ?><span class="badge bg-warning text-dark">DEMO</span><?php endif; ?></div><div class="small text-muted"><?= e($l['lender']) ?></div></td>
-                        <td><?= e($l['purpose']) ?></td>
-                        <td class="text-end tabular-nums"><?= e(format_money($l['principal_amount'])) ?></td>
-                        <td><?= e($l['interest_rate']) ?>%</td>
-                        <td class="text-end tabular-nums fw-bold text-danger"><?= e(format_money($l['remaining_principal'])) ?></td>
-                        <td><?= e(format_date($l['next_due_date'])) ?></td>
-                        <td><span class="badge bg-<?= $l['status']==='settled'?'success':($l['status']==='overdue'?'danger':'primary') ?>"><?= e(strtoupper($l['status'])) ?></span></td>
                         <td>
-                            <?php if (has_permission('finance.manage') && $l['status'] !== 'settled'): ?>
-                                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#instModal" data-id="<?= (int)$l['id'] ?>" data-code="<?= e($l['loan_code']) ?>">Pay Inst.</button>
+                            <div class="fw-bold"><?= e($l['loan_code']) ?><?php if ($l['is_demo']): ?> <span class="badge bg-warning text-dark">DEMO</span><?php endif; ?></div>
+                            <div class="small text-muted"><?= e($l['lender']) ?> · <?= e(ucfirst($l['provider_type'] ?? 'bank')) ?> · <?= e(ucfirst($l['interest_type'] ?? 'fixed')) ?> <?= e($l['interest_rate']) ?>%</div>
+                        </td>
+                        <td class="small"><?= e($l['bank_name'] ? $l['bank_name'] . ' · ' . $l['account_name'] : '—') ?></td>
+                        <td class="text-end tabular-nums"><?= e(format_money($f['principal'])) ?></td>
+                        <td class="text-end tabular-nums"><?= e(format_money($f['installment'])) ?></td>
+                        <td class="text-end tabular-nums"><?= (int)$f['paid_count'] ?> / <?= (int)$f['term'] ?></td>
+                        <td class="text-end tabular-nums fw-bold text-danger"><?= e(format_money($f['outstanding'])) ?></td>
+                        <td><?= e($f['next_due'] ? format_date($f['next_due']) : '—') ?></td>
+                        <td><?= (int)$f['months_left'] ?> mo</td>
+                        <td><span class="badge bg-<?= $l['status']==='settled'?'success':($l['status']==='overdue'?'danger':'primary') ?>"><?= e(strtoupper($l['status'])) ?></span></td>
+                        <td class="text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="<?= e(url('admin/finance/loan.php?id=' . (int)$l['id'])) ?>">Open</a>
+                            <?php if ($canManage && $l['status'] !== 'settled'): ?>
+                                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#instModal"
+                                    data-id="<?= (int)$l['id'] ?>" data-code="<?= e($l['loan_code']) ?>"
+                                    data-no="<?= (int)$f['paid_count'] + 1 ?>"
+                                    data-principal="<?= e(number_format(loan_next_split($l, $f)['principal'], 2, '.', '')) ?>"
+                                    data-interest="<?= e(number_format(loan_next_split($l, $f)['interest'], 2, '.', '')) ?>">Pay</button>
                             <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
+                <?php if (!$loans): ?><tr><td colspan="10" class="text-center py-4 text-muted">No loans recorded yet.</td></tr><?php endif; ?>
             </tbody>
         </table>
     </div>
 </div>
 
-<div class="erp-panel">
-    <div class="erp-panel-header"><h6>Installment Repayment History (Principal vs Interest Separated)</h6></div>
-    <div class="table-responsive">
-        <table class="table table-erp mb-0">
-            <thead><tr><th>Date</th><th>Loan</th><th>Method</th><th class="text-end">Principal</th><th class="text-end">Interest Exp.</th><th class="text-end">Total Paid</th></tr></thead>
-            <tbody>
-                <?php foreach ($history as $h): ?>
-                    <tr>
-                        <td><?= e(format_date($h['payment_date'])) ?></td>
-                        <td><?= e($h['loan_code'] . ' – ' . $h['lender']) ?></td>
-                        <td><?= e(strtoupper($h['payment_method'])) ?></td>
-                        <td class="text-end tabular-nums"><?= e(format_money($h['principal_portion'])) ?></td>
-                        <td class="text-end tabular-nums text-danger"><?= e(format_money($h['interest_portion'])) ?></td>
-                        <td class="text-end tabular-nums fw-bold"><?= e(format_money($h['total_paid'])) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-                <?php if (!$history): ?><tr><td colspan="6" class="text-center py-3 text-muted">No installments recorded yet.</td></tr><?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- Add Loan Modal -->
-<div class="modal fade" id="loanModal" tabindex="-1"><div class="modal-dialog"><form method="post" class="modal-content">
+<?php if ($canManage): ?>
+<div class="modal fade" id="loanModal" tabindex="-1"><div class="modal-dialog modal-lg"><form method="post" class="modal-content">
     <?= csrf_field() ?><input type="hidden" name="action" value="add_loan">
-    <div class="modal-header"><h5 class="modal-title fw-bold">Record Loan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-header"><h5 class="modal-title fw-bold">New loan account</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body row g-3">
-        <div class="col-md-6"><label class="form-label small fw-semibold">Lender *</label><input type="text" name="lender" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Related Bus</label><select name="bus_id" class="form-select"><option value="">General</option><?php foreach ($buses as $b): ?><option value="<?= (int)$b['id'] ?>"><?= e($b['bus_code']) ?></option><?php endforeach; ?></select></div>
-        <div class="col-12"><label class="form-label small fw-semibold">Purpose *</label><input type="text" name="purpose" class="form-control" required></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Principal Amount (LKR) *</label><input type="text" name="principal_amount" class="form-control money-input" required></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Remaining Principal (LKR)</label><input type="text" name="remaining_principal" class="form-control money-input" required></div>
-        <div class="col-md-4"><label class="form-label small fw-semibold">Interest Rate (%)</label><input type="number" step="0.01" name="interest_rate" class="form-control" value="12"></div>
-        <div class="col-md-4"><label class="form-label small fw-semibold">Installment (LKR)</label><input type="text" name="installment_amount" class="form-control money-input"></div>
-        <div class="col-md-4"><label class="form-label small fw-semibold">Frequency</label><select name="payment_frequency" class="form-select"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="quarterly">Quarterly</option></select></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Start Date</label><input type="date" name="start_date" class="form-control" value="<?= date('Y-m-d') ?>"></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Next Due Date</label><input type="date" name="next_due_date" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">From account</label>
+            <select name="bank_account_id" class="form-select"><option value="">Not linked to a bank account</option><?php foreach ($accounts as $a): ?><option value="<?= (int)$a['id'] ?>"><?= e($a['bank_name'] . ' · ' . $a['account_name'] . ' · ' . $a['account_number']) ?></option><?php endforeach; ?></select>
+        </div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Loan reference</label><input name="loan_code" class="form-control" placeholder="Leave blank to generate"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Provider type *</label>
+            <select name="provider_type" class="form-select"><option value="bank">Bank</option><option value="institution">Financial institution</option><option value="individual">Individual</option><option value="other">Other</option></select>
+        </div>
+        <div class="col-md-8"><label class="form-label small fw-semibold">Loan provider *</label><input name="lender" class="form-control" required></div>
+        <div class="col-md-8"><label class="form-label small fw-semibold">Purpose *</label><input name="purpose" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Related bus</label><select name="bus_id" class="form-select"><option value="">General</option><?php foreach ($buses as $b): ?><option value="<?= (int)$b['id'] ?>"><?= e($b['bus_code']) ?></option><?php endforeach; ?></select></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Loan amount (LKR) *</label><input name="principal_amount" class="form-control money-input" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Interest rate % *</label><input type="number" step="0.01" min="0" name="interest_rate" class="form-control" value="0" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Interest type *</label>
+            <select name="interest_type" class="form-select"><option value="fixed">Fixed</option><option value="reducing">Reducing balance</option></select>
+        </div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Start date *</label><input type="date" name="start_date" class="form-control" value="<?= date('Y-m-d') ?>" required></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">End date</label><input type="date" name="end_date" class="form-control"></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Payment day</label><input type="number" min="1" max="31" name="payment_day" class="form-control" placeholder="1–31"></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Frequency *</label>
+            <select name="payment_frequency" class="form-select"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="other">Other</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
+        </div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Number of installments</label><input type="number" min="1" name="term_count" class="form-control" placeholder="From the dates if blank"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Installment amount</label><input name="installment_amount" class="form-control money-input" placeholder="Calculated if blank"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">First due date</label><input type="date" name="next_due_date" class="form-control"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Outstanding principal</label><input name="remaining_principal" class="form-control money-input" placeholder="Same as loan amount"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Installments already paid</label><input type="number" min="0" name="opening_installments_paid" class="form-control" value="0"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Amount already paid</label><input name="opening_amount_paid" class="form-control money-input" value="0"></div>
+        <div class="col-12"><label class="form-label small fw-semibold">Remarks</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
     </div>
-    <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary fw-bold" type="submit">Save Loan</button></div>
+    <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary fw-bold" type="submit">Save loan</button></div>
 </form></div></div>
 
-<!-- Installment Modal -->
-<div class="modal fade" id="instModal" tabindex="-1"><div class="modal-dialog"><form method="post" class="modal-content">
+<div class="modal fade" id="instModal" tabindex="-1"><div class="modal-dialog modal-lg"><form method="post" enctype="multipart/form-data" class="modal-content">
     <?= csrf_field() ?><input type="hidden" name="action" value="pay_installment"><input type="hidden" name="loan_id" id="instLoanId">
-    <div class="modal-header"><h5 class="modal-title fw-bold">Record Installment: <span id="instLoanCode"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-header"><h5 class="modal-title fw-bold">Record installment <span id="instLoanCode"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body row g-3">
-        <div class="col-md-6"><label class="form-label small fw-semibold">Payment Date *</label><input type="date" name="payment_date" class="form-control" value="<?= date('Y-m-d') ?>" required></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Method</label><select name="payment_method" class="form-select"><option value="bank">Bank Transfer</option><option value="cash">Cash</option><option value="cheque">Cheque</option></select></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Principal Portion (LKR) *</label><input type="text" name="principal_portion" class="form-control money-input" required value="0"></div>
-        <div class="col-md-6"><label class="form-label small fw-semibold">Interest Portion (LKR) *</label><input type="text" name="interest_portion" class="form-control money-input" required value="0"></div>
-        <div class="col-12"><label class="form-label small fw-semibold">Reference</label><input type="text" name="reference" class="form-control"></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Payment date *</label><input type="date" name="payment_date" class="form-control" value="<?= date('Y-m-d') ?>" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Installment number *</label><input type="number" min="1" name="installment_no" id="instNo" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Method *</label><select name="payment_method" class="form-select"><option value="bank">Bank</option><option value="cash">Cash</option><option value="cheque">Cheque</option></select></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Principal (LKR) *</label><input name="principal_portion" id="instPrincipal" class="form-control money-input" required></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Interest (LKR) *</label><input name="interest_portion" id="instInterest" class="form-control money-input" required></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Paid from account</label>
+            <select name="paid_from_account" class="form-select"><option value="">Cash — no bank account</option><?php foreach ($accounts as $a): ?><option value="<?= (int)$a['id'] ?>"><?= e($a['bank_name'] . ' · ' . $a['account_number']) ?></option><?php endforeach; ?></select>
+        </div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Transaction reference</label><input name="reference" class="form-control"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Receipt / bank slip</label><input type="file" name="receipt" class="form-control" accept=".jpg,.jpeg,.png,.webp,.pdf"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Remarks</label><input name="notes" class="form-control"></div>
     </div>
-    <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-success fw-bold" type="submit">Record Installment</button></div>
+    <div class="modal-footer"><button class="btn btn-light" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-success fw-bold" type="submit">Save payment</button></div>
 </form></div></div>
+<?php endif; ?>
 <?php
-$extraScripts = "<script>document.getElementById('instModal')?.addEventListener('show.bs.modal', e => { document.getElementById('instLoanId').value = e.relatedTarget.dataset.id; document.getElementById('instLoanCode').textContent = e.relatedTarget.dataset.code; });</script>";
+$extraScripts = <<<'JS'
+<script>
+document.getElementById('instModal')?.addEventListener('show.bs.modal', function (e) {
+    var t = e.relatedTarget;
+    if (!t) return;
+    document.getElementById('instLoanId').value = t.dataset.id || '';
+    document.getElementById('instLoanCode').textContent = t.dataset.code || '';
+    document.getElementById('instNo').value = t.dataset.no || '';
+    document.getElementById('instPrincipal').value = t.dataset.principal || '';
+    document.getElementById('instInterest').value = t.dataset.interest || '';
+});
+</script>
+JS;
 require dirname(__DIR__) . '/includes/footer.php';
-?>

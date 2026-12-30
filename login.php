@@ -32,9 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ERP Login – <?= e(COMPANY_NAME) ?></title>
     <script>(function(){try{var t=localStorage.getItem('jcc_theme')||'light';document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}catch(e){}})();</script>
-    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('assets/images/favicon-32.png')) ?>">
-    <link rel="icon" type="image/png" sizes="256x256" href="<?= e(url('assets/images/favicon.png')) ?>">
-    <link rel="apple-touch-icon" href="<?= e(url('assets/images/favicon.png')) ?>">
+    <link rel="icon" type="image/x-icon" href="<?= e(url('favicon.ico?v=2')) ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= e(url('assets/images/favicon-32.png?v=2')) ?>">
+    <link rel="icon" type="image/png" sizes="256x256" href="<?= e(url('assets/images/favicon.png?v=2')) ?>">
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= e(url('assets/images/apple-touch-icon.png?v=2')) ?>">
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
