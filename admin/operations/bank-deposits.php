@@ -127,9 +127,10 @@ require dirname(__DIR__) . '/includes/header.php';
     <div class="col-sm-6 col-xl-3"><div class="kpi-card accent-green"><div class="kpi-label">Unbanked Cash in Hand</div><div class="kpi-value">LKR <?= e(format_money($unbankedCash)) ?></div></div></div>
 </div>
 
-<div class="d-flex justify-content-end mb-3">
+<div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+    <a href="<?= e(url('admin/finance/bank-accounts.php')) ?>" class="btn btn-outline-primary btn-sm fw-semibold"><i class="fa-solid fa-building-columns me-1"></i>Manage Bank Accounts</a>
     <?php if (has_permission('finance.manage')): ?>
-        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#depModal"><i class="fa-solid fa-plus me-1"></i>Record Bank Deposit</button>
+        <button class="btn btn-primary btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#depModal"><i class="fa-solid fa-plus me-1"></i>Record Bank Deposit</button>
     <?php endif; ?>
 </div>
 

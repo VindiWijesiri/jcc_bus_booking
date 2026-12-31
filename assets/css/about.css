@@ -49,8 +49,8 @@
     gap: 0.45rem;
     padding: 0.3rem 0.82rem;
     border-radius: 999px;
-    background: rgba(245, 197, 66, 0.16);
-    border: 1px solid rgba(245, 197, 66, 0.45);
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
     color: var(--jcc-gold-light);
     font-size: 0.7rem;
     font-weight: 700;
@@ -111,7 +111,7 @@
     padding: 4.5rem 0;
     background:
         radial-gradient(circle at 12% 20%, rgba(29, 78, 216, 0.24), transparent 44%),
-        radial-gradient(circle at 88% 80%, rgba(212, 160, 23, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 80%, rgba(37, 99, 235, 0.14), transparent 42%),
         linear-gradient(145deg, #071528 0%, #0B1F3A 58%, #0E274A 100%);
     color: #FFFFFF;
     overflow: hidden;
@@ -150,15 +150,15 @@
 .jcc-cap-card:hover {
     transform: translateY(-2px);
     background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(245, 197, 66, 0.45);
+    border-color: rgba(56, 189, 248, 0.45);
 }
 .jcc-cap-card .jcc-cap-icon {
     width: 42px;
     height: 42px;
     border-radius: 11px;
-    background: rgba(245, 197, 66, 0.16);
-    border: 1px solid rgba(245, 197, 66, 0.4);
-    color: #F5C542;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #38BDF8;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -222,9 +222,9 @@
 .jcc-dossier-reg {
     padding: 0.25rem 0.65rem;
     border-radius: 999px;
-    background: rgba(212, 160, 23, 0.16);
-    border: 1px solid rgba(212, 160, 23, 0.45);
-    color: #92400E;
+    background: rgba(37, 99, 235, 0.16);
+    border: 1px solid rgba(37, 99, 235, 0.45);
+    color: #1E3A8A;
     font-size: 0.7rem;
     font-weight: 800;
     letter-spacing: 0.04em;
@@ -311,15 +311,15 @@ html[data-theme="dark"] .jcc-dossier-brand img {
     filter: brightness(0) invert(1);
 }
 html[data-theme="dark"] .jcc-dossier-reg {
-    color: #F5C542 !important;
-    background: rgba(245, 197, 66, 0.14) !important;
+    color: #38BDF8 !important;
+    background: rgba(56, 189, 248, 0.14) !important;
 }
 html[data-theme="dark"] .jcc-dossier-row { border-bottom-color: #1F2937 !important; }
 html[data-theme="dark"] .jcc-dossier-row i {
     background: rgba(29, 78, 216, 0.18) !important;
-    color: #F5C542 !important;
+    color: #38BDF8 !important;
 }
-html[data-theme="dark"] .jcc-dossier-row a:hover { color: #F5C542 !important; }
+html[data-theme="dark"] .jcc-dossier-row a:hover { color: #38BDF8 !important; }
 
 /* ===== Shared Inner-Page Enhancements (Divisions, FAQ, Contact) ===== */
 .jcc-filter-bar {
@@ -346,7 +346,7 @@ html[data-theme="dark"] .jcc-dossier-row a:hover { color: #F5C542 !important; }
 .jcc-filter-chip.is-active {
     background: #0B1F3A;
     border-color: #0B1F3A;
-    color: #F5C542;
+    color: #38BDF8;
 }
 
 /* FAQ sidebar & accordion polish */
@@ -392,7 +392,7 @@ html[data-theme="dark"] .jcc-dossier-row a:hover { color: #F5C542 !important; }
     align-items: center;
     gap: 0.55rem;
 }
-.jcc-faq-heading i { color: #D4A017; }
+.jcc-faq-heading i { color: #1D4ED8; }
 .jcc-faq-acc .accordion-item {
     border: 1px solid #E2E8F0;
     border-radius: 14px !important;
@@ -448,16 +448,16 @@ html[data-theme="dark"] .jcc-dossier-row a:hover { color: #F5C542 !important; }
 }
 .jcc-qc-item:hover {
     transform: translateY(-3px);
-    border-color: #D4A017;
+    border-color: #1D4ED8;
     color: inherit;
 }
 .jcc-qc-icon {
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: rgba(212, 160, 23, 0.14);
-    border: 1px solid rgba(212, 160, 23, 0.35);
-    color: #B45309;
+    background: rgba(37, 99, 235, 0.14);
+    border: 1px solid rgba(37, 99, 235, 0.35);
+    color: #1E40AF;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -490,8 +490,8 @@ html[data-theme="dark"] .jcc-filter-chip {
     color: #CBD5E1 !important;
 }
 html[data-theme="dark"] .jcc-filter-chip.is-active {
-    background: #F5C542 !important;
-    border-color: #F5C542 !important;
+    background: #38BDF8 !important;
+    border-color: #38BDF8 !important;
     color: #05070B !important;
 }
 html[data-theme="dark"] .jcc-faq-sidebar,
@@ -503,15 +503,15 @@ html[data-theme="dark"] .jcc-faq-acc .accordion-item {
     color: #E5E7EB !important;
 }
 html[data-theme="dark"] .jcc-faq-cat-link { color: #CBD5E1 !important; }
-html[data-theme="dark"] .jcc-faq-cat-link:hover { background: #172133 !important; color: #F5C542 !important; }
-html[data-theme="dark"] .jcc-faq-cat-link b { background: #1A2234 !important; color: #F5C542 !important; }
+html[data-theme="dark"] .jcc-faq-cat-link:hover { background: #172133 !important; color: #38BDF8 !important; }
+html[data-theme="dark"] .jcc-faq-cat-link b { background: #1A2234 !important; color: #38BDF8 !important; }
 html[data-theme="dark"] .jcc-faq-heading,
 html[data-theme="dark"] .jcc-qc-item strong { color: #F8FAFC !important; }
 html[data-theme="dark"] .jcc-qc-item small { color: #94A3B8 !important; }
 html[data-theme="dark"] .jcc-qc-icon {
-    background: rgba(245, 197, 66, 0.14) !important;
-    border-color: rgba(245, 197, 66, 0.35) !important;
-    color: #F5C542 !important;
+    background: rgba(56, 189, 248, 0.14) !important;
+    border-color: rgba(56, 189, 248, 0.35) !important;
+    color: #38BDF8 !important;
 }
 html[data-theme="dark"] .jcc-faq-acc .accordion-button {
     background: #0E131D !important;
@@ -519,7 +519,7 @@ html[data-theme="dark"] .jcc-faq-acc .accordion-button {
 }
 html[data-theme="dark"] .jcc-faq-acc .accordion-button:not(.collapsed) {
     background: #141B29 !important;
-    color: #F5C542 !important;
+    color: #38BDF8 !important;
 }
 html[data-theme="dark"] .jcc-faq-acc .accordion-body { color: #CBD5E1 !important; }
 
@@ -594,7 +594,7 @@ html[data-theme="dark"] .jcc-about-div-pill .jcc-div-badge-sm {
 .jcc-value-card:hover {
     transform: translateY(-4px);
     box-shadow: 0 18px 40px rgba(11, 31, 58, 0.11);
-    border-color: rgba(212, 160, 23, 0.45);
+    border-color: rgba(37, 99, 235, 0.45);
 }
 .jcc-value-icon {
     width: 50px;
@@ -611,7 +611,7 @@ html[data-theme="dark"] .jcc-about-div-pill .jcc-div-badge-sm {
 }
 .jcc-value-card:hover .jcc-value-icon {
     background: linear-gradient(135deg, #0B1F3A, #1D4ED8);
-    color: #F5C542;
+    color: #38BDF8;
 }
 .jcc-value-card h4 {
     font-family: var(--jcc-display);
@@ -831,7 +831,7 @@ html[data-theme="dark"] .jcc-value-icon,
 html[data-theme="dark"] .jcc-about-div-pill i {
     background: rgba(29, 78, 216, 0.16) !important;
     border-color: rgba(96, 165, 250, 0.25) !important;
-    color: #F5C542 !important;
+    color: #38BDF8 !important;
 }
 
 /* =====================================================================
@@ -893,7 +893,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
 .jcc-exp-result-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 18px 40px rgba(11, 31, 58, 0.1);
-    border-color: rgba(212, 160, 23, 0.55);
+    border-color: rgba(37, 99, 235, 0.55);
 }
 .jcc-exp-time-track {
     display: flex;
@@ -903,7 +903,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
 .jcc-exp-time-line {
     flex: 1;
     height: 2px;
-    background: linear-gradient(90deg, #1D4ED8, #D4A017);
+    background: linear-gradient(90deg, #1D4ED8, #1D4ED8);
     position: relative;
     min-width: 34px;
     border-radius: 99px;
@@ -916,7 +916,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #D4A017;
+    background: #1D4ED8;
 }
 .jcc-exp-fare-pill {
     display: inline-block;
@@ -938,7 +938,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
 }
 .jcc-exp-bus-head {
     background:
-        radial-gradient(circle at 90% 15%, rgba(245, 197, 66, 0.16), transparent 40%),
+        radial-gradient(circle at 90% 15%, rgba(56, 189, 248, 0.16), transparent 40%),
         linear-gradient(135deg, #071528 0%, #0B1F3A 60%, #163A70 100%);
     color: #FFFFFF;
     padding: 1.55rem 1.75rem;
@@ -973,7 +973,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     border-color: #0B1F3A;
     color: #FFFFFF;
 }
-.jcc-exp-stop-chip.is-timing strong { color: #F5C542; }
+.jcc-exp-stop-chip.is-timing strong { color: #38BDF8; }
 
 /* Fleet Cards (express.php & fleet.php) */
 .jcc-exp-fleet-card {
@@ -990,7 +990,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
 .jcc-exp-fleet-card:hover {
     transform: translateY(-4px);
     box-shadow: 0 20px 44px rgba(11, 31, 58, 0.12);
-    border-color: rgba(212, 160, 23, 0.5);
+    border-color: rgba(37, 99, 235, 0.5);
 }
 .jcc-exp-spec-grid {
     display: grid;
@@ -1022,7 +1022,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     height: 30px;
     border-radius: 9px;
     background: linear-gradient(135deg, #0B1F3A, #1D4ED8);
-    color: #F5C542;
+    color: #38BDF8;
     font-family: var(--jcc-display);
     font-size: 0.82rem;
     font-weight: 800;
@@ -1049,9 +1049,9 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     background: #EFF6FF;
 }
 .jcc-exp-pay-card:has(input:checked) {
-    border-color: #D4A017;
-    background: rgba(245, 197, 66, 0.1);
-    box-shadow: 0 0 0 3px rgba(212, 160, 23, 0.16);
+    border-color: #1D4ED8;
+    background: rgba(56, 189, 248, 0.1);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
 }
 .jcc-exp-pay-card.is-disabled {
     opacity: 0.55;
@@ -1071,8 +1071,8 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: rgba(212, 160, 23, 0.16);
-    color: #92400E;
+    background: rgba(37, 99, 235, 0.16);
+    color: #1E3A8A;
     font-family: var(--jcc-display);
     font-size: 0.88rem;
     font-weight: 800;
@@ -1122,7 +1122,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     color: #FFFFFF;
     box-shadow: 0 8px 20px rgba(11, 31, 58, 0.2);
 }
-.jcc-exp-bus-tab.is-active strong { color: #F5C542; }
+.jcc-exp-bus-tab.is-active strong { color: #38BDF8; }
 
 /* Fare Result Box */
 .jcc-exp-fare-box {
@@ -1134,7 +1134,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    border: 1px solid rgba(245, 197, 66, 0.35);
+    border: 1px solid rgba(56, 189, 248, 0.35);
 }
 .jcc-exp-fare-box small {
     color: rgba(203, 213, 225, 0.8);
@@ -1147,7 +1147,7 @@ html[data-theme="dark"] .jcc-about-div-pill i {
     font-family: var(--jcc-display);
     font-size: 1.45rem;
     font-weight: 800;
-    color: #F5C542;
+    color: #38BDF8;
     line-height: 1.15;
 }
 
@@ -1219,8 +1219,8 @@ html[data-theme="dark"] .jcc-exp-step p {
     color: #94A3B8 !important;
 }
 html[data-theme="dark"] .jcc-exp-step b {
-    background: rgba(245, 197, 66, 0.16) !important;
-    color: #F5C542 !important;
+    background: rgba(56, 189, 248, 0.16) !important;
+    color: #38BDF8 !important;
 }
 html[data-theme="dark"] .jcc-exp-stop-chip:not(.is-timing) {
     background: #141B29 !important;
@@ -1228,7 +1228,7 @@ html[data-theme="dark"] .jcc-exp-stop-chip:not(.is-timing) {
     color: #E2E8F0 !important;
 }
 html[data-theme="dark"] .jcc-exp-stop-chip:not(.is-timing) strong {
-    color: #F5C542 !important;
+    color: #38BDF8 !important;
 }
 html[data-theme="dark"] .jcc-exp-bus-tab:not(.is-active) {
     background: #0E131D !important;
@@ -1237,7 +1237,7 @@ html[data-theme="dark"] .jcc-exp-bus-tab:not(.is-active) {
 }
 html[data-theme="dark"] .jcc-exp-bus-tab.is-active {
     background: linear-gradient(135deg, #172133, #0B1F3A) !important;
-    border-color: #D4A017 !important;
+    border-color: #1D4ED8 !important;
 }
 html[data-theme="dark"] .jcc-exp-pay-card {
     background: #141B29 !important;
@@ -1245,8 +1245,8 @@ html[data-theme="dark"] .jcc-exp-pay-card {
     color: #E2E8F0 !important;
 }
 html[data-theme="dark"] .jcc-exp-pay-card:has(input:checked) {
-    border-color: #F5C542 !important;
-    background: rgba(245, 197, 66, 0.12) !important;
+    border-color: #38BDF8 !important;
+    background: rgba(56, 189, 248, 0.12) !important;
 }
 html[data-theme="dark"] .jcc-exp-fare-pill {
     background: rgba(59, 130, 246, 0.16) !important;
@@ -1329,7 +1329,7 @@ html[data-theme="dark"] .jcc-exp-side-head {
 .jcc-pager-btn.is-active {
     background: linear-gradient(135deg, #0B1F3A, #1D4ED8);
     border-color: #0B1F3A;
-    color: #F5C542;
+    color: #38BDF8;
 }
 .jcc-pager-btn:disabled {
     opacity: 0.45;
@@ -1361,13 +1361,13 @@ html[data-theme="dark"] .jcc-pager-btn:not(.is-active) {
     color: #E5E7EB !important;
 }
 html[data-theme="dark"] .jcc-pager-btn:hover:not(:disabled):not(.is-active) {
-    border-color: #F5C542 !important;
-    color: #F5C542 !important;
+    border-color: #38BDF8 !important;
+    color: #38BDF8 !important;
     background: #172133 !important;
 }
 html[data-theme="dark"] .jcc-pager-btn.is-active {
-    background: #F5C542 !important;
-    border-color: #F5C542 !important;
+    background: #38BDF8 !important;
+    border-color: #38BDF8 !important;
     color: #05070B !important;
 }
 
@@ -1398,7 +1398,7 @@ html[data-theme="dark"] .jcc-pager-btn.is-active {
     color: #FFFFFF;
 }
 .jcc-policy-nav-item.is-active i {
-    color: #F5C542;
+    color: #38BDF8;
 }
 .jcc-policy-jump {
     display: block;
@@ -1424,19 +1424,19 @@ html[data-theme="dark"] .jcc-policy-nav-item {
 }
 html[data-theme="dark"] .jcc-policy-nav-item:hover {
     background: #172133 !important;
-    color: #F5C542 !important;
+    color: #38BDF8 !important;
 }
 html[data-theme="dark"] .jcc-policy-nav-item.is-active {
     background: linear-gradient(135deg, #172133, #0B1F3A) !important;
-    border: 1px solid rgba(245, 197, 66, 0.45);
-    color: #F5C542 !important;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #38BDF8 !important;
 }
 html[data-theme="dark"] .jcc-policy-jump {
     color: #94A3B8 !important;
 }
 html[data-theme="dark"] .jcc-policy-jump:hover {
     background: #172133 !important;
-    color: #F5C542 !important;
+    color: #38BDF8 !important;
 }
 html[data-theme="dark"] .jcc-policy-prose {
     color: #CBD5E1 !important;

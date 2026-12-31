@@ -19,7 +19,7 @@ class BusModel
             $sql .= " WHERE b.status = 'active'";
         }
         $sql .= ' ORDER BY b.id ASC';
-        return db()->query($sql)->fetchAll();
+        return array_map('normalize_bus_labels', db()->query($sql)->fetchAll());
     }
 
     public static function findBus(int $id): ?array
@@ -33,7 +33,8 @@ class BusModel
              WHERE b.id = ? LIMIT 1'
         );
         $stmt->execute([$id]);
-        return $stmt->fetch() ?: null;
+        $row = $stmt->fetch();
+        return $row ? normalize_bus_labels($row) : null;
     }
 
     public static function allRoutes(bool $onlyActive = false): array
@@ -47,7 +48,7 @@ class BusModel
             $sql .= ' WHERE r.is_active = 1';
         }
         $sql .= ' ORDER BY r.id ASC';
-        return db()->query($sql)->fetchAll();
+        return array_map('normalize_bus_labels', db()->query($sql)->fetchAll());
     }
 
     public static function routeStops(int $routeId): array
@@ -78,10 +79,12 @@ class BusModel
         $stmt->execute($params);
         $rows = $stmt->fetchAll();
         foreach ($rows as &$row) {
+            $row = normalize_bus_labels($row);
             $tStmt = db()->prepare('SELECT * FROM schedule_stop_times WHERE schedule_id = ? ORDER BY stop_order ASC, id ASC');
             $tStmt->execute([(int)$row['id']]);
             $row['stop_times'] = $tStmt->fetchAll();
         }
+        unset($row);
         return $rows;
     }
 

@@ -281,6 +281,7 @@ class GpsReportService
                 $devStatus = ($lastTs > 0 && (time() - $lastTs) <= 900) ? 'online' : 'offline';
             }
 
+            $b = normalize_bus_labels($b);
             $out[] = [
                 'id'               => $busId,
                 'bus_code'         => $b['bus_code'],

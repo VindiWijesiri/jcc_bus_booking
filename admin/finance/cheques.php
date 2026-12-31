@@ -97,6 +97,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
             if ($dueDt !== null && $dueDt < $issueDt) {
                 throw new RuntimeException('Due / Post-Date cannot be earlier than the Issue Date.');
             }
+            // Auto-link or auto-create vendor in Vendors & Mini Ledger directory
+            if (!$vendorId && $payee !== '') {
+                $vendorId = VendorModel::findOrCreateByName($payee, 'other', current_user()['id'] ?? null);
+            }
 
             $newPhoto = (!empty($_FILES['cheque_photo']) && ($_FILES['cheque_photo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE)
                 ? save_cheque_photo($_FILES['cheque_photo'])
@@ -180,6 +184,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canManage) {
                 $pdo->prepare("UPDATE cheque_payments SET cheque_status='cleared', cleared_at=? WHERE id=?")->execute([$now, $id]);
                 $cur['cleared_at'] = $now;
                 sync_cheque_bank_ledger($pdo, $cur);
+                // If linked to a fuel_records cheque payment, mark the fuel record paid!
+                if (($cur['source_module'] ?? '') === 'fuel_records' && !empty($cur['source_id'])) {
+                    $pdo->prepare("UPDATE fuel_records SET paid_amount = total_cost, balance_due = 0.00, payment_status = 'paid' WHERE id = ?")->execute([(int)$cur['source_id']]);
+                }
                 audit_log('clear_cheque', 'cheques', $id, ['status' => $cur['cheque_status']], ['status' => 'cleared']);
                 set_flash('success', "Cheque #{$cur['cheque_number']} marked CLEARED and synced to Bank Ledger.");
             }
@@ -377,10 +385,10 @@ $extraHead = '<style>
 .excel-grid tbody tr:nth-child(even) { background: #F8FAFC; }
 .excel-grid tbody tr:hover { background: #EFF6FF; }
 .excel-grid td.sticky-col, .excel-grid th.sticky-col { position: sticky; left: 0; z-index: 3; min-width: 170px; background: #F1F5F9; font-weight: 700; color: #0B1F3A; }
-.excel-grid thead th.sticky-col { background: #071528; color: #F5C542; z-index: 4; }
+.excel-grid thead th.sticky-col { background: #071528; color: #38BDF8; z-index: 4; }
 .excel-grid td.has-val { background: #ECFDF5; color: #065F46; font-weight: 700; cursor: pointer; }
 .excel-grid td.has-val:hover { background: #D1FAE5; }
-.excel-grid tfoot td { background: #0B1F3A; color: #F5C542; font-weight: 800; border-color: #1E3A5F; }
+.excel-grid tfoot td { background: #0B1F3A; color: #38BDF8; font-weight: 800; border-color: #1E3A5F; }
 .excel-rownum { background: #F1F5F9 !important; color: #64748B; text-align: center; font-weight: 700; width: 34px; }
 html[data-theme="dark"] .excel-wrap { background: #0E1420; border-color: #243044; }
 html[data-theme="dark"] .excel-grid th, html[data-theme="dark"] .excel-grid td { border-color: #243044; color: #E2E8F0; }

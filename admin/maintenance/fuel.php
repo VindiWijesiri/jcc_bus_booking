@@ -155,7 +155,7 @@ $rows = $pdo->query(
      LEFT JOIN daily_operations o ON o.id = f.operation_id
      ORDER BY f.fuel_date DESC, f.id DESC'
 )->fetchAll();
-$busTotals = $pdo->query('SELECT b.bus_code, COALESCE(SUM(f.litres),0) AS litres, COALESCE(SUM(f.total_cost),0) AS cost FROM buses b LEFT JOIN fuel_records f ON f.bus_id = b.id GROUP BY b.id, b.bus_code ORDER BY b.id ASC')->fetchAll();
+$busTotals = array_map('normalize_bus_labels', $pdo->query('SELECT b.bus_code, b.registration_no, COALESCE(SUM(f.litres),0) AS litres, COALESCE(SUM(f.total_cost),0) AS cost FROM buses b LEFT JOIN fuel_records f ON f.bus_id = b.id GROUP BY b.id, b.bus_code, b.registration_no ORDER BY b.id ASC')->fetchAll());
 
 require dirname(__DIR__) . '/includes/header.php';
 ?>

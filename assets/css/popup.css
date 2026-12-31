@@ -109,7 +109,7 @@
     --popup-ring: rgba(220, 38, 38, 0.32);
 }
 .jcc-popup-card.is-warning {
-    --popup-accent: #D97706;
+    --popup-accent: #1D4ED8;
     --popup-soft: rgba(217, 119, 6, 0.14);
     --popup-ring: rgba(217, 119, 6, 0.34);
 }
@@ -183,7 +183,7 @@
     box-shadow: 0 10px 24px rgba(220, 38, 38, 0.28);
 }
 .jcc-popup-card.is-warning .jcc-popup-btn {
-    background: linear-gradient(135deg, #D97706, #B45309);
+    background: linear-gradient(135deg, #1D4ED8, #1E40AF);
     box-shadow: 0 10px 24px rgba(217, 119, 6, 0.28);
 }
 
@@ -240,7 +240,7 @@ html[data-theme="dark"] .jcc-popup-close:hover {
 }
 html[data-theme="dark"] .jcc-popup-count {
     background: #1A2234;
-    color: #F5C542;
+    color: #38BDF8;
 }
 
 @media (max-width: 480px) {

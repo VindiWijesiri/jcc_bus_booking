@@ -135,7 +135,7 @@ class SmsController
         $message = strtr($tpl, [
             '{name}'       => $bk['contact_name'],
             '{ref}'        => $bk['booking_ref'],
-            '{bus}'        => $bk['bus_code'] . ' ' . $bk['service_name'],
+            '{bus}'        => normalize_bus_labels($bk)['service_name'] ?? bus_short_reg($bk['registration_no'] ?? '', $bk['bus_code'] ?? ''),
             '{reg}'        => $bk['registration_no'],
             '{date}'       => $bk['travel_date'],
             '{time}'       => format_time($bk['departure_time']),

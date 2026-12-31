@@ -81,6 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && has_permission('employees.manage'))
                 $finalPhoto, $finalDrvLic, $finalCondLic, $sid,
             ]);
             audit_log('update_staff', 'staff', $sid, null, ['name' => $fullName, 'ntc' => $ntcNumber, 'salary_method' => $salaryMethod]);
+            try { DocumentHub::syncToDocumentsTable(db(), current_user()['id'] ?? null); } catch (Throwable $e) {}
             set_flash('success', "Staff member '$fullName' updated successfully.");
             redirect('admin/employees/index.php');
         }
@@ -100,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && has_permission('employees.manage'))
             $photo, $drvLicPhoto, $condLicPhoto,
         ]);
         audit_log('create_staff', 'staff', db()->lastInsertId(), null, ['code' => $code, 'name' => $fullName, 'ntc' => $ntcNumber]);
+        try { DocumentHub::syncToDocumentsTable(db(), current_user()['id'] ?? null); } catch (Throwable $e) {}
         set_flash('success', 'Staff member added successfully.');
         redirect('admin/employees/index.php');
     } catch (Throwable $e) {

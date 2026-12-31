@@ -155,8 +155,11 @@ require __DIR__ . '/includes/header.php';
                                 <label class="form-label small fw-semibold">Preferred Vehicle</label>
                                 <select name="required_vehicle" class="form-select">
                                     <option value="">Any suitable coach</option>
-                                    <?php foreach ($buses as $b): ?>
-                                        <option value="<?= e($b['service_name'] . ' (' . $b['seat_capacity'] . ' Seats)') ?>"><?= e($b['service_name']) ?> — <?= e($b['vehicle_type']) ?> (<?= (int)$b['seat_capacity'] ?> seats)</option>
+                                    <?php foreach ($buses as $b):
+                                        $vNo = bus_short_reg($b['registration_no'] ?? '', $b['bus_code'] ?? '');
+                                        $vLabel = 'JAYATHISSA LANKA EXPRESS – ' . $vNo;
+                                    ?>
+                                        <option value="<?= e($vLabel . ' (' . $b['seat_capacity'] . ' Seats)') ?>"><?= e($vLabel) ?> — <?= e($b['vehicle_type']) ?> (<?= (int)$b['seat_capacity'] ?> seats)</option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>

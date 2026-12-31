@@ -120,6 +120,9 @@ $isQueryActive = static function (string $pathNeedle, string $queryNeedle) use (
                     <i class="fa-solid fa-store"></i><span>Vendors &amp; Mini Ledger</span>
                 </a>
                 <?php if (has_permission('finance.view')): ?>
+                    <a href="<?= e(url('admin/finance/bank-accounts.php')) ?>" class="erp-nav-link <?= $isActive('/bank-accounts.php') ?>">
+                        <i class="fa-solid fa-building-columns"></i><span>Bank Accounts</span>
+                    </a>
                     <a href="<?= e(url('admin/finance/cash-book.php')) ?>" class="erp-nav-link <?= $isActive('/cash-book.php') ?>">
                         <i class="fa-solid fa-book"></i><span>Cash Book</span>
                     </a>
@@ -168,6 +171,9 @@ $isQueryActive = static function (string $pathNeedle, string $queryNeedle) use (
                     <a href="<?= e(url('admin/reports/index.php?report=monthly_pnl')) ?>" class="erp-nav-link <?= $isQueryActive('/admin/reports/', 'report=monthly_pnl') ?>">
                         <i class="fa-solid fa-calendar-days"></i><span>Monthly Reports</span>
                     </a>
+                    <a href="<?= e(url('admin/reports/monthly-register.php')) ?>" class="erp-nav-link <?= $isActive('/monthly-register.php') ?>">
+                        <i class="fa-solid fa-table-cells"></i><span>1–31 Daily Register (Excel)</span>
+                    </a>
                     <a href="<?= e(url('admin/reports/index.php?report=annual_financial')) ?>" class="erp-nav-link <?= $isQueryActive('/admin/reports/', 'report=annual_financial') ?>">
                         <i class="fa-solid fa-chart-line"></i><span>Annual Financial Reports</span>
                     </a>
@@ -189,8 +195,11 @@ $isQueryActive = static function (string $pathNeedle, string $queryNeedle) use (
             <button type="button" class="erp-nav-group erp-nav-toggle"><span>Administration</span><i class="fa-solid fa-chevron-down erp-grp-chev"></i></button>
             <div class="erp-nav-items">
                 <?php if (has_permission('employees.view')): ?>
-                    <a href="<?= e(url('admin/employees/index.php')) ?>" class="erp-nav-link <?= $isActive('/admin/employees/') ?>">
+                    <a href="<?= e(url('admin/employees/index.php')) ?>" class="erp-nav-link <?= $isActive('/admin/employees/index.php') ?>">
                         <i class="fa-solid fa-users"></i><span>Staff Management</span>
+                    </a>
+                    <a href="<?= e(url('admin/employees/attendance.php')) ?>" class="erp-nav-link <?= ($isActive('/admin/employees/attendance.php') || $isActive('/admin/employees/payslip-pdf.php')) ? 'active' : '' ?>">
+                        <i class="fa-solid fa-file-invoice-dollar"></i><span>Attendance &amp; Pay Slips</span>
                     </a>
                 <?php endif; ?>
                 <?php if (has_permission('roles.manage')): ?>

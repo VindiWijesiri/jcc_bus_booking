@@ -77,7 +77,10 @@ switch ($report) {
         $headers = ['Bus Code', 'Registration', 'Trips', 'Income (LKR)', 'Expenses (LKR)', 'Net Profit (LKR)'];
         $st = $pdo->prepare("SELECT b.bus_code, b.registration_no, COUNT(o.id) AS trips, COALESCE(SUM(o.total_income),0) AS inc, COALESCE(SUM(o.total_expense),0) AS exp, COALESCE(SUM(o.net_profit),0) AS prof FROM buses b LEFT JOIN daily_operations o ON o.bus_id=b.id AND o.operation_date BETWEEN ? AND ? AND o.status IN ('approved','submitted') GROUP BY b.id ORDER BY b.id ASC");
         $st->execute([$startDate, $endDate]);
-        foreach ($st->fetchAll() as $r) $rows[] = [$r['bus_code'], $r['registration_no'], (int)$r['trips'], (float)$r['inc'], (float)$r['exp'], (float)$r['prof']];
+        foreach ($st->fetchAll() as $r) {
+            $r = normalize_bus_labels($r);
+            $rows[] = [$r['bus_code'], $r['registration_no'], (int)$r['trips'], (float)$r['inc'], (float)$r['exp'], (float)$r['prof']];
+        }
         break;
     case 'fuel_expense':
         $headers = ['Date', 'Bus', 'Fuel Type', 'Litres', 'Unit Price', 'Total Cost (LKR)'];
@@ -169,7 +172,15 @@ require dirname(__DIR__) . '/includes/header.php';
 </div>
 
 <div class="erp-panel">
-    <div class="erp-panel-header"><h6><?= e($title) ?> (<?= count($rows) ?> rows)</h6><span class="small text-muted"><?= e(format_date($startDate)) ?> – <?= e(format_date($endDate)) ?></span></div>
+    <div class="erp-panel-header flex-wrap gap-2">
+        <h6 class="mb-0"><?= e($title) ?> (<?= count($rows) ?> rows)</h6>
+        <div class="d-flex align-items-center gap-2">
+            <a href="<?= e(url('admin/reports/monthly-register.php?month=' . substr($startDate, 0, 7) . '&bus_id=' . ($busId ?: 'all'))) ?>" class="btn btn-sm btn-success fw-semibold">
+                <i class="fa-solid fa-table-cells me-1"></i>1–31 Daily Income &amp; Expense Register
+            </a>
+            <span class="small text-muted"><?= e(format_date($startDate)) ?> – <?= e(format_date($endDate)) ?></span>
+        </div>
+    </div>
     <div class="table-responsive"><table class="table table-erp table-striped table-hover mb-0">
         <thead><tr><?php foreach ($headers as $h): ?><th><?= e($h) ?></th><?php endforeach; ?></tr></thead>
         <tbody>

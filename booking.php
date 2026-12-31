@@ -118,9 +118,14 @@ require __DIR__ . '/includes/header.php';
                 <div class="col-md-4">
                     <label class="form-label small fw-semibold"><i class="fa-solid fa-bus text-warning me-1"></i>Select Active Bus</label>
                     <select name="bus_id" class="form-select" onchange="this.form.submit()">
-                        <?php foreach ($activeBuses as $b): ?>
+                        <?php foreach ($activeBuses as $b):
+                            $bShort = bus_short_reg($b['registration_no'] ?? '');
+                            $bOptLabel = str_contains((string)$b['service_name'], $bShort)
+                                ? $b['service_name']
+                                : ($b['service_name'] . ' (' . $b['registration_no'] . ')');
+                        ?>
                             <option value="<?= (int)$b['id'] ?>" <?= (int)$b['id'] === $selectedBusId ? 'selected' : '' ?>>
-                                <?= e($b['service_name']) ?> (<?= e($b['registration_no']) ?>)
+                                <?= e($bOptLabel) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>

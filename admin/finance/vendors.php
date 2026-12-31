@@ -176,6 +176,100 @@ if ($selectedVendorId > 0) {
         </div>
     </div>
 
+    <!-- Fuel Records (incl. Auto-Synced from Daily Operations) -->
+    <?php if (!empty($ledger['fuel_records'])): ?>
+    <div class="erp-panel mb-4">
+        <div class="erp-panel-header"><h6><i class="fa-solid fa-gas-pump text-primary me-2"></i>Fuel Purchases &amp; Daily Ops Synced History (<?= count($ledger['fuel_records']) ?>)</h6></div>
+        <div class="table-responsive">
+            <table class="table table-erp table-hover mb-0">
+                <thead><tr><th>Date</th><th>Vehicle</th><th>Fuel Type</th><th class="text-end">Litres</th><th class="text-end">Total (LKR)</th><th class="text-end">Paid</th><th class="text-end">Balance Due</th><th>Method</th><th>Slip</th></tr></thead>
+                <tbody>
+                    <?php foreach ($ledger['fuel_records'] as $fr): ?>
+                        <tr>
+                            <td class="small"><?= e(format_date($fr['fuel_date'])) ?></td>
+                            <td class="small"><strong><?= e($fr['bus_code'] ?: '—') ?></strong> <?= e($fr['registration_no'] ?: '') ?></td>
+                            <td class="small"><?= e($fr['fuel_type'] ?? 'Diesel') ?></td>
+                            <td class="text-end tabular-nums small"><?= e(number_format((float)$fr['litres'], 2)) ?> L</td>
+                            <td class="text-end tabular-nums fw-bold"><?= e(format_money($fr['total_cost'])) ?></td>
+                            <td class="text-end tabular-nums text-success"><?= e(format_money($fr['paid_amount'])) ?></td>
+                            <td class="text-end tabular-nums fw-bold <?= (float)$fr['balance_due'] > 0 ? 'text-danger' : 'text-muted' ?>"><?= e(format_money($fr['balance_due'])) ?></td>
+                            <td><span class="badge bg-light text-dark border text-uppercase" style="font-size:.66rem"><?= e($fr['payment_method']) ?></span></td>
+                            <td><?php if (!empty($fr['receipt_path'])): ?><a href="<?= e(url($fr['receipt_path'])) ?>" target="_blank" class="badge bg-light text-dark border text-decoration-none"><i class="fa-solid fa-paperclip"></i> Slip</a><?php else: ?><span class="text-muted small">—</span><?php endif; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Tyre & Dag Purchases Linked to Vendor -->
+    <?php if (!empty($ledger['tyre_records']) || !empty($ledger['dag_records'])): ?>
+    <div class="erp-panel mb-4">
+        <div class="erp-panel-header"><h6><i class="fa-solid fa-circle-dot text-primary me-2"></i>Tyre &amp; Dag (Retread) Purchases (<?= count($ledger['tyre_records']) + count($ledger['dag_records']) ?>)</h6></div>
+        <div class="table-responsive">
+            <table class="table table-erp table-hover mb-0">
+                <thead><tr><th>Date</th><th>Tyre ID / Type</th><th>Bus / Position</th><th class="text-end">Total Cost</th><th class="text-end">Paid</th><th class="text-end">Balance Due</th><th>Method</th><th>Status</th></tr></thead>
+                <tbody>
+                    <?php foreach ($ledger['tyre_records'] as $tr):
+                        $tCost = (float)($tr['cost'] ?? 0);
+                        $tPaid = (float)($tr['paid_amount'] ?? 0);
+                        $tDue  = max(0.0, $tCost - $tPaid);
+                    ?>
+                        <tr>
+                            <td class="small"><?= e($tr['purchase_date'] ? format_date($tr['purchase_date']) : '—') ?></td>
+                            <td class="small"><strong><?= e($tr['tyre_code']) ?></strong> <span class="badge bg-primary-subtle text-primary">NEW TYRE</span> <?= e($tr['brand'] ?? '') ?></td>
+                            <td class="small"><strong><?= e($tr['bus_code'] ?: '—') ?></strong> <?= e($tr['position'] ?? '') ?></td>
+                            <td class="text-end tabular-nums fw-bold"><?= e(format_money($tCost)) ?></td>
+                            <td class="text-end tabular-nums text-success"><?= e(format_money($tPaid)) ?></td>
+                            <td class="text-end tabular-nums fw-bold <?= $tDue > 0 ? 'text-danger' : 'text-muted' ?>"><?= e(format_money($tDue)) ?></td>
+                            <td><span class="badge bg-light text-dark border text-uppercase" style="font-size:.66rem"><?= e($tr['payment_method'] ?? 'cash') ?></span></td>
+                            <td><span class="badge bg-<?= $tDue <= 0.009 ? 'success' : ($tPaid > 0 ? 'warning text-dark' : 'danger') ?>"><?= e(strtoupper($tr['payment_status'] ?? ($tDue <= 0 ? 'paid' : 'partial'))) ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <?php foreach ($ledger['dag_records'] as $dg): ?>
+                        <tr>
+                            <td class="small"><?= e($dg['handover_date'] ? format_date($dg['handover_date']) : '—') ?></td>
+                            <td class="small"><strong><?= e($dg['tyre_code']) ?></strong> <span class="badge bg-info text-dark">DAG #<?= (int)$dg['dag_number'] ?></span></td>
+                            <td class="small"><strong><?= e($dg['bus_code'] ?: '—') ?></strong> <?= e($dg['tread_pattern'] ?? '') ?></td>
+                            <td class="text-end tabular-nums fw-bold"><?= e(format_money($dg['dag_cost'])) ?></td>
+                            <td class="text-end tabular-nums text-success"><?= e(format_money($dg['paid_amount'])) ?></td>
+                            <td class="text-end tabular-nums fw-bold <?= (float)$dg['balance_due'] > 0 ? 'text-danger' : 'text-muted' ?>"><?= e(format_money($dg['balance_due'])) ?></td>
+                            <td><span class="badge bg-light text-dark border text-uppercase" style="font-size:.66rem"><?= e($dg['payment_method'] ?? 'cash') ?></span></td>
+                            <td><span class="badge bg-<?= (float)$dg['balance_due'] <= 0.009 ? 'success' : 'warning text-dark' ?>"><?= e(strtoupper($dg['payment_status'] ?? 'partial')) ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- Garage & Repairs Linked to Vendor -->
+    <?php if (!empty($ledger['garage_records'])): ?>
+    <div class="erp-panel mb-4">
+        <div class="erp-panel-header"><h6><i class="fa-solid fa-wrench text-primary me-2"></i>Garage &amp; Repairs Linked to Vendor (<?= count($ledger['garage_records']) ?>)</h6></div>
+        <div class="table-responsive">
+            <table class="table table-erp table-hover mb-0">
+                <thead><tr><th>Date</th><th>Vehicle</th><th>Description</th><th class="text-end">Total Cost</th><th class="text-end">Paid</th><th class="text-end">Balance Due</th><th>Method</th></tr></thead>
+                <tbody>
+                    <?php foreach ($ledger['garage_records'] as $mr): ?>
+                        <tr>
+                            <td class="small"><?= e(!empty($mr['repair_date']) ? format_date($mr['repair_date']) : '—') ?></td>
+                            <td class="small"><strong><?= e($mr['bus_code'] ?: '—') ?></strong> <?= e($mr['registration_no'] ?: '') ?></td>
+                            <td class="small"><?= e($mr['description'] ?? '—') ?></td>
+                            <td class="text-end tabular-nums fw-bold"><?= e(format_money($mr['cost'])) ?></td>
+                            <td class="text-end tabular-nums text-success"><?= e(format_money($mr['paid_amount'])) ?></td>
+                            <td class="text-end tabular-nums fw-bold <?= (float)$mr['balance_due'] > 0 ? 'text-danger' : 'text-muted' ?>"><?= e(format_money($mr['balance_due'])) ?></td>
+                            <td><span class="badge bg-light text-dark border text-uppercase" style="font-size:.66rem"><?= e($mr['payment_method'] ?? 'cash') ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <!-- Previous Transactions & Bill Attachments -->
     <div class="erp-panel mb-4">
         <div class="erp-panel-header"><h6><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Previous Maintenance Transactions &amp; Bills (<?= count($ledger['transactions']) ?>)</h6></div>

@@ -494,3 +494,38 @@ function clean_phone(string $phone): string
 {
     return preg_replace('/[^0-9+]/', '', trim($phone));
 }
+
+/**
+ * Return clean vehicle plate number (e.g. "NC 7431") from registration_no (e.g. "EP – NC 7431").
+ */
+function bus_short_reg(?string $reg, ?string $fallback = ''): string
+{
+    $r = trim((string)$reg);
+    if ($r === '') {
+        return trim((string)$fallback);
+    }
+    $clean = trim((string)preg_replace('/^(?:WP|EP|CP|SP|NP|NW|NC|SG|UV)\s*[–\-]\s*/iu', '', $r));
+    return $clean !== '' ? $clean : $r;
+}
+
+/**
+ * Replace generic bus numbers (BUS-01/02/03/04, EXPRESS 01/02/03/04) with the real vehicle number.
+ */
+function normalize_bus_labels(array $bus): array
+{
+    $reg = trim((string)($bus['registration_no'] ?? ''));
+    if ($reg === '') {
+        return $bus;
+    }
+    $shortReg = bus_short_reg($reg);
+    if (isset($bus['bus_code']) && preg_match('/^BUS[\s\-_]*0*\d+$/i', trim((string)$bus['bus_code']))) {
+        $bus['bus_code'] = $shortReg;
+    }
+    if (isset($bus['service_name']) && preg_match('/\s+0*[1-9]\d*\s*$/', trim((string)$bus['service_name'])) && !str_contains((string)$bus['service_name'], $shortReg)) {
+        $bus['service_name'] = trim((string)preg_replace('/\s+0*[1-9]\d*\s*$/', ' – ' . $shortReg, trim((string)$bus['service_name'])));
+    }
+    if (isset($bus['route_name']) && preg_match('/\(Bus\s*0*\d+\)/i', (string)$bus['route_name'])) {
+        $bus['route_name'] = trim((string)preg_replace('/\(Bus\s*0*\d+\)/i', '(' . $shortReg . ')', (string)$bus['route_name']));
+    }
+    return $bus;
+}

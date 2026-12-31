@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && has_permission('buses.manage')) {
             $newId = (int)db()->lastInsertId();
             BusModel::generateSeatsForBus($newId, $cap, $layout);
             audit_log('create_bus', 'buses', $newId, null, ['code' => $code, 'reg' => $_POST['registration_no'] ?? '']);
+            try { DocumentHub::syncToDocumentsTable(db(), current_user()['id'] ?? null); } catch (Throwable $e) {}
             set_flash('success', "New bus $code registered with $cap auto-generated seats. Existing buses untouched.");
             redirect('admin/buses/index.php');
         }
@@ -42,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && has_permission('buses.manage')) {
                 db()->prepare('UPDATE buses SET status=?, gps_device_id=? WHERE id=?')->execute([$newSt, $gpsId ?: null, $busId]);
             }
             audit_log('update_bus', 'buses', $busId, null, ['status' => $newSt, 'gps_device_id' => $gpsId, 'photo_updated' => (bool)$newPhoto]);
+            try { DocumentHub::syncToDocumentsTable(db(), current_user()['id'] ?? null); } catch (Throwable $e) {}
             set_flash('success', 'Bus profile updated.' . ($newPhoto ? ' Photo replaced!' : ''));
             redirect('admin/buses/index.php');
         }
@@ -107,7 +109,7 @@ require dirname(__DIR__) . '/includes/header.php';
     <?= csrf_field() ?><input type="hidden" name="action" value="add_bus">
     <div class="modal-header bg-light"><h5 class="modal-title fw-bold">Register New Bus</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body row g-3">
-        <div class="col-md-4"><label class="form-label small fw-semibold">Bus Code *</label><input type="text" name="bus_code" class="form-control" placeholder="e.g. BUS-05" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Vehicle Number / Code *</label><input type="text" name="bus_code" class="form-control" placeholder="e.g. NC 7431" required></div>
         <div class="col-md-8"><label class="form-label small fw-semibold">Service Name *</label><input type="text" name="service_name" class="form-control" required></div>
         <div class="col-md-4"><label class="form-label small fw-semibold">Registration No *</label><input type="text" name="registration_no" class="form-control" required></div>
         <div class="col-md-4"><label class="form-label small fw-semibold">NTC Permit No</label><input type="text" name="ntc_permit_no" class="form-control"></div>
